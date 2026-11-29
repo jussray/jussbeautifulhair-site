@@ -8,11 +8,7 @@ Public storefront for Juss Beautiful Hair.
 
 **Stack:** React + Vite + Tailwind CSS + Cloudflare Worker
 
-**Implemented physical-commerce handoff:** Shopify Storefront Cart + Shopify-hosted checkout. In source, Shopify owns sellable catalog state, cart creation, final availability, discounts, shipping, taxes, payment, and order creation; the Cloudflare storefront is the branded delivery layer. Current production activation and customer-path truth require separate Cloudflare, Shopify, and live-browser evidence.
-
-The older Stripe checkout surface remains server-side only as a reversible rollback path while the Shopify physical-product flow earns production proof. It is not the intended physical-product customer handoff.
-
-See [`docs/SHOPIFY_HEADLESS_BRIDGE.md`](docs/SHOPIFY_HEADLESS_BRIDGE.md) for the current commerce contract.
+**Active commerce design:** first-party JBH catalog, JussPay checkout and Stripe-hosted payments. Cloudflare serves the branded storefront. Shopify is a retained legacy provider, not an activation dependency. Runtime readiness must be independently proven.
 
 ## Security boundary
 
@@ -30,29 +26,9 @@ The private owner/admin, order-processing backend, webhook processing, and vendo
 
 ## Implemented commerce flow
 
-For physical products, the checked-in customer path is designed to run as follows when the required runtime/provider bindings are active:
+The storefront reads `/api/commerce/catalog`, exposes only approved JussPay variants, and sends variant IDs and quantities to the matching JussPay checkout endpoint. The server determines price and availability; Stripe hosts payment. Signed paid receipts and independent checkout authority remain mandatory. Legacy Shopify carts cannot be paid through the first-party checkout. A disabled or unavailable provider must fail closed without fallback.
 
-1. The browser renders the existing JBH React/Vite storefront.
-2. `GET /api/shopify/catalog` reaches the Cloudflare Worker.
-3. The Worker queries public Shopify Storefront data only inside the approved `JBH` vendor boundary.
-4. The browser keeps selected Shopify variant GIDs in a session-scoped cart.
-5. Checkout sends only `merchandiseId` and `quantity` to `POST /api/shopify/cart`.
-6. The Worker revalidates submitted variants against Shopify before cart creation.
-7. Shopify `cartCreate` supplies the checkout URL and Shopify-computed cart totals.
-8. If Shopify supplies a branded `jussbeautifulhair.com/cart/...` checkout URL, the client preserves the exact cart path and key while switching only the colliding hostname to the canonical `.myshopify.com` shop host.
-9. The browser redirects to Shopify for checkout and payment.
-
-Those steps describe the implemented path, not a permanent claim that the live production route, catalog, cart, or checkout is healthy at this moment.
-
-The browser does not send product prices as authority, and the Worker does not accept arbitrary variants outside the approved public catalog boundary.
-
-Hair Match remains a separate bounded Shopify offer as documented in `docs/SHOPIFY_HEADLESS_BRIDGE.md`.
-
-## Legacy Stripe boundary
-
-The historical `/api/checkout` and Stripe Checkout Session verification code remains server-side as a rollback surface during the Shopify migration. Do not describe that legacy route as the active physical-product checkout.
-
-Removing the legacy Stripe path is a separate cleanup gate after the Shopify path has production proof.
+The legacy Shopify contract remains documented in `docs/SHOPIFY_HEADLESS_BRIDGE.md` for historical recovery only. The direct legacy Stripe path is not the active JussPay checkout.
 
 ## Build and verification
 

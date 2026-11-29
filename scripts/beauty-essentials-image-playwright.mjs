@@ -245,7 +245,7 @@ async function runViewport(browser, label, viewport) {
     await card.waitFor();
     assert((await card.locator("img").count()) === 0, `${label}: ${handle} card rendered an <img>`);
     assert(
-      (await card.getByText("Product image updating").count()) === 1,
+      (await card.getByText("Product photo unavailable").count()) === 1,
       `${label}: ${handle} card missing customer-safe placeholder`,
     );
   }
@@ -316,7 +316,7 @@ async function runViewport(browser, label, viewport) {
     assert(heading === name, `${label}: PDP name ${heading} !== ${name}`);
     assert((await page.getByTestId("img-product").count()) === 0, `${label}: ${handle} PDP rendered an image`);
     assert(
-      (await page.getByText("Product image updating").count()) >= 1,
+      (await page.getByText("Product photo unavailable").count()) >= 1,
       `${label}: ${handle} PDP missing placeholder`,
     );
     await assertNoHorizontalOverflow(page, `${label} PDP ${handle}`);

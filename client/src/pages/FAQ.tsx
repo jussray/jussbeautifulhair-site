@@ -1,4 +1,6 @@
 import { Layout } from "@/components/Layout";
+import { BRAND } from "@/lib/catalog";
+import { Link } from "wouter";
 import {
   Accordion,
   AccordionContent,
@@ -9,7 +11,8 @@ import {
 const FAQS = [
   {
     q: "How long does shipping take?",
-    a: "Most orders ship within 2–3 business days from our US warehouse and arrive within 5–7 business days total. You'll receive a tracking number as soon as your order ships.",
+    a: "Processing, delivery, and tracking information are in our shipping policy.",
+    link: { href: "/shipping", label: "Shipping policy" },
   },
   {
     q: "Is your hair real human hair?",
@@ -21,15 +24,18 @@ const FAQS = [
   },
   {
     q: "What's your return policy?",
-    a: "Unopened, unaltered products can be returned within 14 days of delivery for a refund or exchange. Hair that has been washed, dyed, cut, or installed cannot be returned for hygiene reasons.",
+    a: "See our return policy for eligibility and how to request a return.",
+    link: { href: "/returns", label: "Return policy" },
   },
   {
     q: "Do you offer custom wigs or install services?",
-    a: "Custom unit construction is coming soon. For installs in the Pittsburgh area, DM us on Instagram @jussbeautifulhair.",
+    a: "Custom wigs and installs cannot be booked through this site.",
+    link: { href: "/contact", label: "Contact us" },
   },
   {
     q: "Do you offer wholesale pricing?",
-    a: "Yes — stylists and salons can email wholesale@jussbeautifulhair.com for our wholesale pricing sheet.",
+    a: "Stylists and salons can email us about wholesale.",
+    link: { href: `mailto:${BRAND.email}?subject=Wholesale%20inquiry`, label: "Ask about wholesale" },
   },
   {
     q: "How do I pick the right length?",
@@ -37,7 +43,8 @@ const FAQS = [
   },
   {
     q: "Can I track my order?",
-    a: "Absolutely. You'll get a tracking number via email and SMS the moment your order ships.",
+    a: "Tracking is sent by email after shipping. Contact us if you need help locating it.",
+    link: { href: "/contact", label: "Contact us" },
   },
 ];
 
@@ -62,6 +69,15 @@ export default function FAQ() {
               </AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed">
                 {item.a}
+                {item.link && (
+                  <span className="mt-2 block">
+                    {item.link.href.startsWith("mailto:") ? (
+                      <a href={item.link.href} className="text-primary underline">{item.link.label}</a>
+                    ) : (
+                      <Link href={item.link.href} className="text-primary underline">{item.link.label}</Link>
+                    )}
+                  </span>
+                )}
               </AccordionContent>
             </AccordionItem>
           ))}

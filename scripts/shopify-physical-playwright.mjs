@@ -191,8 +191,26 @@ async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleEr
   assert(legacyRequests===0,`${label} invoked a legacy Shopify API on checkout.`);
   await assertNoHorizontalOverflow(page,`${label} legacy cart disabled`);
   await page.screenshot({path:`${outputDir}/jusspay-legacy-cart-blocked-${label}.png`,fullPage:true});
+  // A first-party cart must show a settled unavailable state, not an endless check.
+  await page.evaluate(() => {
+    sessionStorage.setItem("jbh_cart_v2",JSON.stringify([{
+      id:"body-wave-human-hair-bundles",variantId:"jbh:body-wave-human-hair-bundles:0",
+      name:"Saved first-party item",variant:'14"',price:75,qty:1,image:""
+    }]));
+  });
+  await page.reload({waitUntil:"domcontentloaded"});
+  const retry=page.getByTestId("button-retry-checkout");
+  await retry.waitFor({state:"visible"});
+  const pay=page.getByTestId("button-place-order");
+  assert(await pay.isDisabled(),label+" enabled an unavailable checkout");
+  assert((await pay.innerText()).includes("Checkout unavailable"),label+" still displays a pending check");
+  await retry.click();
+  await retry.waitFor({state:"visible"});
+  assert(await pay.isDisabled(),label+" retry enabled an unavailable checkout");
+  assert(legacyRequests===0,label+" retry used the legacy API");
+  await assertNoHorizontalOverflow(page,label+" first-party unavailable checkout");
   await page.close();
-  return {legacyRequests,staleCartCheckoutDisabled:true};
+  return {legacyRequests,staleCartCheckoutDisabled:true,firstPartyRetryFailClosed:true};
 }
 async function configureMocks(page, evidence) {
   await configureCommerceDefaultOffMock(page);

@@ -161,7 +161,7 @@ export default function Product() {
               />
             ) : (
               <div className="w-full aspect-square grid place-items-center text-muted-foreground">
-                Product image updating
+                Product photo unavailable
               </div>
             )}
           </div>

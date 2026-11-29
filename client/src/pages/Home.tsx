@@ -306,7 +306,7 @@ export default function Home() {
                 />
               ) : (
                 <div className="w-full aspect-[4/3] grid place-items-center text-primary-foreground/60">
-                  Product image updating
+                  Product photo unavailable
                 </div>
               )}
             </div>
@@ -372,7 +372,7 @@ export default function Home() {
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="your@email.com"
+                  aria-label="Email address"
                   data-testid="input-newsletter"
                   className="bg-card"
                 />
@@ -434,7 +434,7 @@ export default function Home() {
 
               {!newsletterConfigured ? (
                 <p className="text-xs text-destructive" role="alert" data-testid="newsletter-unavailable">
-                  Email signup is temporarily unavailable. No signup will be claimed until the private ingress is configured.
+                  Email signup is unavailable right now. For product and restock questions, <a href={`mailto:${BRAND.email}`} className="underline">email us</a>.
                 </p>
               ) : null}
             </form>

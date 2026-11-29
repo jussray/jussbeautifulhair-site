@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { PRODUCTS } from "../shared/catalog.ts";
+import { getStripeCommerceState } from "../worker/stripeCommerce.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -16,15 +18,33 @@ const cart = read("client/src/lib/cart.tsx");
 
 const staticIds = [...sharedCatalog.matchAll(/^\s+id: "([^"]+)"/gm)].map((match) => match[1]);
 
-test("static catalog is the 16-product display source with a real image per product", () => {
+const withheld = new Set(["edge-control", "lace-melt-spray", "hair-oil"]);
+
+test("static catalog keeps 16 products and withholds the mismatched LAWLESS photos", () => {
   assert.equal(staticIds.length, 16, "expected the 16 static catalog products");
-  assert.match(sharedCatalog, /const img = \(id: string\) => `\/products\/\$\{id\}\.jpg`;/);
-  for (const id of staticIds) {
-    assert.ok(
-      existsSync(new URL(`../client/public/products/${id}.jpg`, import.meta.url)),
-      `missing storefront image for static product ${id}`,
-    );
+  for (const {id, image} of PRODUCTS) {
+    if (withheld.has(id)) {
+      assert.equal(image, "", `must not show mismatched packaging for ${id}`);
+      continue;
+    }
+    assert.equal(image, `/products/${id}.jpg`);
+    assert.ok(existsSync(new URL(`../client/public${image}`, import.meta.url)));
   }
+});
+
+test("the first-party purchase catalog cannot reintroduce the withheld photos", () => {
+  const eligible = PRODUCTS.filter(({id}) => withheld.has(id));
+  const offers = eligible.map(({id, variants: [v]}) => ({id, variant:v.option, priceCents:Math.round(v.price*100)}));
+  const env = {
+    JBH_STRIPE_COMMERCE_MODE:"test",
+    JBH_STRIPE_APPROVED_OFFERS:JSON.stringify(offers),
+    JBH_JUSSPAY_SANDBOX_ENABLED:"true",
+    JBH_JUSSPAY_VARIANT_SKUS:JSON.stringify(Object.fromEntries(eligible.map(({id},i) => [`jbh:${id}:0`,`JBH-FIXTURE-${i}`]))),
+    JBH_JUSSPAY_STOREFRONT_KEY:"x".repeat(40),
+    JBH_JUSSPAY:{fetch:async()=>Response.json({ready:true})}
+  };
+  const state=getStripeCommerceState(env,PRODUCTS,"https://preview.jussb.pages.dev/shop");
+  assert.deepEqual(state?.catalog.map(({id,image}) => [id,image]),eligible.map(({id}) => [id,""]));
 });
 
 test("fallback projection maps every static product 1:1 into a display-only shape", () => {

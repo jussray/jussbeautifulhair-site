@@ -38,8 +38,8 @@ export default function Contact() {
 
     if (!configured || !contactEndpoint) {
       toast({
-        title: "Contact form is not configured",
-        description: "Please send us a DM on Instagram while we restore this path.",
+        title: "Contact form is unavailable",
+        description: "Please email us or send us a DM on Instagram.",
         variant: "destructive",
       });
       return;
@@ -112,8 +112,7 @@ export default function Contact() {
           </p>
           <h1 className="font-display text-4xl sm:text-5xl">Let's Talk</h1>
           <p className="mx-auto mt-4 max-w-lg text-primary-foreground/80">
-            Have a question, need styling advice, or want to collaborate? Send us a
-            note here and we'll review it directly.
+            Have a question, need styling advice, or want to collaborate? Reach us by email or Instagram.
           </p>
         </div>
       </section>
@@ -159,7 +158,7 @@ export default function Contact() {
           </div>
           <div className="rounded-lg bg-secondary/20 p-4 text-sm text-muted-foreground">
             <strong className="text-foreground">Wholesale &amp; stylists:</strong>{" "}
-            use this form and include “wholesale” in your message.
+            <a href={`mailto:${BRAND.email}?subject=Wholesale%20inquiry`} className="text-primary underline">Email us about wholesale</a>.
           </div>
         </div>
 
@@ -274,7 +273,7 @@ export default function Contact() {
                 </span>
               </label>
 
-              {turnstileSiteKey ? (
+              {configured ? (
                 <TurnstileChallenge
                   siteKey={turnstileSiteKey}
                   action="contact"
@@ -283,7 +282,7 @@ export default function Contact() {
                 />
               ) : (
                 <p className="text-sm text-destructive" role="alert">
-                  The contact security check is not configured. Please use Instagram.
+                  The contact form is unavailable right now. <a href={`mailto:${BRAND.email}`} className="underline">Email us instead</a>.
                 </p>
               )}
 

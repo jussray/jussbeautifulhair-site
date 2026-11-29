@@ -16,6 +16,7 @@ export default function Checkout() {
   const [error, setError] = useState<string | null>(null);
   const [checkoutMode, setCheckoutMode] = useState<"shopify" | "sandbox" | "live">("shopify");
   const [checkoutModeResolved, setCheckoutModeResolved] = useState(false);
+  const [checkoutRetry, setCheckoutRetry] = useState(0);
   const [legacyShopifyBlocked, setLegacyShopifyBlocked] = useState(false);
   const [stripeCommerceMode, setStripeCommerceMode] = useState<"test" | "live" | null>(null);
   const stripeCart = items.length > 0 && items.every((item) =>
@@ -28,6 +29,10 @@ export default function Checkout() {
   useEffect(() => {
     let active = true;
     const discoverCheckoutMode = async () => {
+      setCheckoutModeResolved(false);
+      setError(null);
+      setStripeCommerceMode(null);
+      setLegacyShopifyBlocked(false);
       if (stripeCart) {
         if (active) { setCheckoutModeResolved(false); setLegacyShopifyBlocked(false); }
         try {
@@ -60,7 +65,7 @@ export default function Checkout() {
           if (active) {
             setStripeCommerceMode(null);
             setCheckoutModeResolved(false);
-            setError("Stripe checkout is not ready for these items. Please refresh the collection.");
+            setError("Online checkout is unavailable for these items right now. Retry the check or return to the collection.");
           }
         }
         return;
@@ -110,7 +115,7 @@ export default function Checkout() {
 
     void discoverCheckoutMode();
     return () => { active = false; };
-  }, [stripeCart, items.length, items.map((item) => item.id + ":" + item.variantId + ":" + item.variant + ":" + item.price).join("|")]);
+  }, [stripeCart, items.length, items.map((item) => item.id + ":" + item.variantId + ":" + item.variant + ":" + item.price).join("|"), checkoutRetry]);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -206,7 +211,7 @@ export default function Checkout() {
       <div className="mx-auto max-w-5xl px-6 py-12">
         <h1 className="font-display text-3xl sm:text-4xl text-foreground mb-2">Checkout</h1>
         <p className="text-muted-foreground mb-8">
-          {stripeCart ? (stripeCommerceMode === "test" ? "Stripe test checkout: no real payment will be collected." : "Review your approved items, then continue to secure Stripe Checkout. Shipping is calculated before payment.") : checkoutMode === "sandbox"
+          {stripeCart && !checkoutModeResolved ? (error ? "Your items are saved. Checkout is currently unavailable." : "Checking current item availability and checkout status.") : stripeCart ? (stripeCommerceMode === "test" ? "Stripe test checkout: no real payment will be collected." : "Review your approved items, then continue to secure Stripe Checkout. Shipping is calculated before payment.") : checkoutMode === "sandbox"
             ? "JBH test checkout uses test mode. No real payment will be collected."
             : checkoutMode === "live"
               ? "Review your items, then continue to secure Juss Beautiful Hair checkout."
@@ -219,13 +224,13 @@ export default function Checkout() {
           <div className="lg:col-span-2 space-y-8">
             <section className="rounded-lg border border-card-border bg-card p-6">
               <h2 className="font-display text-xl text-foreground mb-4">
-                {stripeCart ? (stripeCommerceMode === "test" ? "Stripe test checkout" : "Secure Stripe Checkout") : checkoutMode === "sandbox" ? "JBH test checkout" : checkoutMode === "live" ? "Secure JBH checkout" : legacyShopifyBlocked ? "Checkout temporarily unavailable" : "Secure Shopify checkout"}
+                {stripeCart && !checkoutModeResolved ? (error ? "Checkout unavailable" : "Checking checkout") : stripeCart ? (stripeCommerceMode === "test" ? "Stripe test checkout" : "Secure Stripe Checkout") : checkoutMode === "sandbox" ? "JBH test checkout" : checkoutMode === "live" ? "Secure JBH checkout" : legacyShopifyBlocked ? "Checkout temporarily unavailable" : "Secure Shopify checkout"}
               </h2>
               <div className="flex items-start gap-3 rounded-md bg-secondary/30 px-4 py-4 text-sm text-primary">
                 <Info className="h-5 w-5 shrink-0 mt-0.5" />
                 <div className="space-y-2">
                   <p>
-                    {stripeCart ? (stripeCommerceMode === "test" ? "Test-only Stripe checkout. Product and shipping details are synthetic until real order evidence is verified." : "Stripe securely collects shipping details. Product prices are verified by the server.") : checkoutMode === "sandbox"
+                    {stripeCart && !checkoutModeResolved ? "Payment cannot begin until checkout availability is confirmed." : stripeCart ? (stripeCommerceMode === "test" ? "Test-only Stripe checkout. Product and shipping details are synthetic until real order evidence is verified." : "Stripe securely collects shipping details. Product prices are verified by the server.") : checkoutMode === "sandbox"
                       ? "Test-only checkout. Orders are not automatically sent to vendors."
                       : checkoutMode === "live"
                         ? "JBH securely collects the information required to complete your order. Payment truth stays server-side."
@@ -238,7 +243,7 @@ export default function Checkout() {
                   </p>
                 </div>
               </div>
-              {error && <p className="mt-4 text-sm text-destructive">{error}</p>}
+              {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
               {mixedCart && <p className="mt-4 text-sm text-destructive" role="alert">Remove Shopify items before using first-party Stripe checkout.</p>}
             </section>
           </div>
@@ -296,7 +301,7 @@ export default function Checkout() {
                 className="mt-6 w-full font-semibold"
               >
                 <Lock className="mr-2 h-4 w-4" />
-                {legacyShopifyBlocked
+                {legacyShopifyBlocked || (!checkoutModeResolved && error)
                   ? "Checkout unavailable"
                   : !checkoutModeResolved
                   ? "Checking secure checkout…"
@@ -310,7 +315,12 @@ export default function Checkout() {
                       ? `Continue to JBH checkout — ${formatPrice(subtotal)}`
                       : `Continue to Shopify — ${formatPrice(subtotal)}`}
               </Button>
-              {legacyShopifyBlocked && (
+              {!checkoutModeResolved && error && !legacyShopifyBlocked && (
+                <Button type="button" variant="outline" className="mt-3 w-full" data-testid="button-retry-checkout" onClick={() => { setError(null); setCheckoutRetry((value) => value + 1); }}>
+                  Retry checkout check
+                </Button>
+              )}
+              {(legacyShopifyBlocked || (!checkoutModeResolved && error)) && (
                 <Button
                   type="button"
                   variant="outline"

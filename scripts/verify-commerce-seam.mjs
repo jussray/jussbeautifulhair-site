@@ -41,3 +41,16 @@ requireTruth(catalogClient.includes(contract.shopify.shopDomain), "browser check
 requireTruth(readme.includes(contract.privateRepository), "public README must name the canonical private repository");
 
 console.log(`[commerce-seam] public contract verified: ${contract.contractId}`);
+
+// Historical Shopify proof is retained for recovery, not live activation.
+const active = contract.activeCommerce;
+requireTruth(contract.productionTruth.scope === "legacy-shopify-only", "legacy provider proof scope missing");
+requireTruth(active?.contractId === "jbh-jusspay-stripe@v1" && active.commerceProvider === "jusspay" && active.paymentProcessor === "stripe" && active.shopifyRequired === false, "active provider must be first-party JussPay with Stripe");
+requireTruth(active.repoMergeAloneIsActivationProof === false && Array.isArray(active.requiredProof) && active.requiredProof.length >= 6, "independent runtime evidence required");
+requireTruth(active.publicCatalogPath === "/api/commerce/catalog" && active.liveCheckoutPath === "/api/jusspay/live/checkout" && active.sandboxCheckoutPath === "/api/jusspay/sandbox/checkout", "active checkout routes drifted");
+requireTruth(active.receiptReadinessPath === "/internal/jusspay/live/readiness" && active.paidReceiptPath === "/internal/jusspay/live/paid-receipt", "active receipt routes drifted");
+const entry = read("worker/entry.ts");
+const deployConfig = read("wrangler.toml");
+requireTruth(worker.includes(active.publicCatalogPath) && entry.includes(active.liveCheckoutPath) && entry.includes(active.sandboxCheckoutPath), "public JussPay routes missing");
+requireTruth(deployConfig.includes('JBH_COMMERCE_PROVIDER = "jusspay"'), "default deployment must use JussPay");
+console.log("[commerce-seam] active Stripe/JussPay contract verified; no runtime approval inferred");

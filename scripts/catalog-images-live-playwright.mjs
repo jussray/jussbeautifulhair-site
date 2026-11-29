@@ -194,7 +194,7 @@ async function cardInventory(page, label) {
         `${label}: ${handle} is held on the placeholder but rendered an image.`,
       );
       assert.equal(
-        await card.getByText("Product image updating").count(),
+        await card.getByText("Product photo unavailable").count(),
         1,
         `${label}: ${handle} is missing the JBH placeholder.`,
       );

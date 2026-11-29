@@ -207,30 +207,31 @@ export const PRODUCTS: Product[] = [
     id: "edge-control",
     name: "Lawless Edge Control — 4 oz",
     category: "Beauty Essentials",
-    tagline: "Hold without flakes. Smells like sweet vanilla.",
-    description:
-      "Strong enough for a wedding, gentle enough for daily wear. Vegan, paraben-free.",
+    tagline: "Edge styling",
+    description: "4 oz edge control for styling edges.",
     variants: [{ option: "4 oz", price: 10 }],
-    image: img("edge-control"),
+    // Prior image does not depict this product’s packaging. Require a verified replacement.
+    image: "",
   },
   {
     id: "lace-melt-spray",
     name: "Lawless Lace Melt Spray",
     category: "Beauty Essentials",
-    tagline: "The secret to an invisible lace install.",
-    description: "One spray, blow-dry, done. Works with HD and Swiss lace.",
+    tagline: "Lace install finishing",
+    description: "2 oz lace melt spray for lace installs.",
     variants: [{ option: "2 oz", price: 15 }],
-    image: img("lace-melt-spray"),
+    // Prior image does not depict this product’s packaging. Require a verified replacement.
+    image: "",
   },
   {
     id: "hair-oil",
     name: "Lawless Hair Oil — Rosemary Mint",
     category: "Beauty Essentials",
-    tagline: "Lightweight scalp oil that smells incredible.",
-    description:
-      "Rosemary, mint, and castor. Stimulates growth, won't weigh down your install.",
+    tagline: "Rosemary mint hair oil",
+    description: "2 oz rosemary mint hair oil.",
     variants: [{ option: "2 oz", price: 18 }],
-    image: img("hair-oil"),
+    // Prior image does not depict this product’s packaging. Require a verified replacement.
+    image: "",
   },
 ];
 

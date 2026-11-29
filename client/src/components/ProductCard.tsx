@@ -22,7 +22,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
           />
         ) : (
           <div className="h-full w-full grid place-items-center px-6 text-center text-sm text-muted-foreground">
-            Product image updating
+            Product photo unavailable
           </div>
         )}
         {!product.availableForSale && (

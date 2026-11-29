@@ -42,7 +42,8 @@ test("public contact recovery preserves the private customer-data boundary", asy
   assert.match(contact, /DM us on Instagram/);
 
   assert.match(layout, /Wholesale &amp; stylists:/);
-  assert.match(layout, /use the contact form/);
+  assert.match(layout, /ask about wholesale/);
+  assert.match(layout, /mailto:\$\{BRAND\.email\}\?subject=Wholesale%20inquiry/);
   assert.doesNotMatch(layout, /BRAND\.wholesaleEmail/);
 
   for (const heading of [

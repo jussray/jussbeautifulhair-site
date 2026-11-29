@@ -142,13 +142,13 @@ function Footer() {
             <Instagram className="h-4 w-4" /> {BRAND.instagram}
           </a>
           <p className="text-sm text-primary-foreground/60 mt-3">
-            Online support available through the contact form.
+            For product and order questions, email us or message us on Instagram.
           </p>
           <p className="text-sm text-primary-foreground/60 mt-1">
             Wholesale &amp; stylists:{" "}
-            <Link href="/contact" className="underline hover:text-gold">
-              use the contact form
-            </Link>
+            <a href={`mailto:${BRAND.email}?subject=Wholesale%20inquiry`} className="underline hover:text-gold">
+              ask about wholesale
+            </a>
           </p>
         </div>
       </div>

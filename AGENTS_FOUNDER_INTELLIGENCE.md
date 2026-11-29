@@ -82,3 +82,9 @@ Required remembrance question:
 > How would it be remembered by building this?
 
 This entrypoint supplements `AGENTS.md`, repository-local skills, brand and checkout boundaries, Founder Control Room truth, and explicit founder gates. It never weakens customer agency, truthful commerce, privacy, security, brand ownership, public/private separation, evidence, rollback, or non-deletion.
+
+## Token-efficient execution (v1.2)
+
+Apply the portfolio's [canonical token-efficiency skill](https://github.com/jussray/founder-control-room/blob/main/.agents/skills/control-room-token-efficient-execution/SKILL.md) for nontrivial agent work. Use the current authorized revision; record its identity for consequential work. Optimize accepted outcomes per total token, not answer length. Reuse evidence only within its exact unchanged scope; batch independent reads, choose the smallest adequate model and reasoning effort, use bounded retries, and give the next agent a concise evidence-indexed handoff. Preserve all required challenge passes, approvals, tests and exact-head verification. If the skill cannot be loaded, report the limitation and follow existing local rules rather than guessing or skipping gates. No model setting, spending, data access or execution authority is granted by this reference.
+
+For JBH, preserve public/private separation, checkout, payment, brand, catalog, and customer privacy boundaries. Keep credentials, customer records, payment data and private operational material out of shared prompts, caches and measurement receipts. Use sanitized aggregate usage only; report unavailable telemetry as unknown. No commerce or runtime dependency on this skill is introduced.

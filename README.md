@@ -52,7 +52,7 @@ npm run verify:deploy
 
 The Vite storefront builds to `dist/public/`. `worker/index.ts` owns the bounded public API surfaces before static assets.
 
-The Shopify physical path also has focused source contracts and desktop/mobile Playwright proof. Production deployment evidence remains separate from repository proof.
+The retained Shopify recovery path has historical source and browser proof. The active JussPay/Stripe checkout requires its own current, exact-release verification.
 
 ## Cloudflare production-only configuration
 
@@ -71,7 +71,7 @@ pattern = "jussbeautifulhair.com/*"
 zone_name = "jussbeautifulhair.com"
 ```
 
-That front-door configuration is an explicit activation surface, not the ordinary branch/default deploy path. Repository configuration alone does not prove that Cloudflare currently has the route attached or that Shopify checkout is reachable.
+That front-door configuration is an explicit activation surface, not the ordinary branch/default deploy path. Repository configuration alone does not prove that Cloudflare currently has the route attached or that the active checkout is ready.
 
 The Worker rejects unapproved storefront hostnames. A mistakenly exposed `workers.dev` or preview hostname must not become an alternate production storefront.
 
@@ -83,9 +83,11 @@ ALLOWED_STOREFRONT_ORIGINS=https://<PRIMARY_STORE_ORIGIN>,https://<SECONDARY_STO
 
 Do not prefix secrets with `VITE_`. Vite variables are browser-readable.
 
-## Checkout protections
+## Active checkout and historical recovery
 
-The implemented physical-product path:
+The active storefront uses the first-party catalog and JussPay/Stripe checkout. New live charges remain disabled pending independent approval and end-to-end evidence. Provider failure must not cause a fallback to another merchant.
+
+The retained historical Shopify recovery path:
 
 - accepts only Shopify variant GIDs and quantities as cart input;
 - re-reads submitted variants from Shopify before cart creation;
@@ -109,13 +111,13 @@ Normal branch/default deployment uses route-free `wrangler.toml`; it must not be
 
 Production front-door activation is separately gated by `.github/workflows/frontdoor-activate.yml`. That workflow requires exact-current-main authority, explicit activation confirmation, the required Cloudflare production credentials, repository contracts, dry-run proof, exact-route verification, and live desktop/mobile Playwright after activation. Its rollback removes only a newly-created exact JBH Worker Route when the post-activation proof fails.
 
-Repository merge, Worker upload, or a successful build is not by itself production-commerce proof. Keep source, CI, Cloudflare routing, Shopify cart/checkout, and live browser evidence separate.
+Repository merge, Worker upload, or a successful build is not by itself production-commerce proof. Keep source, CI, Cloudflare routing, active JussPay/Stripe checkout, signed receipt delivery, and live browser evidence separate.
 
 Do not use temporary deployments, Preview URLs, preview aliases, Vercel, or a `workers.dev` production route.
 
 ## Documentation rule
 
-Current `main` implementation and exact evidence outrank stale prose. Historical Stripe documentation may remain historical, but current-state docs must not present Stripe as the intended physical-product checkout while the Shopify Cart path is the implemented customer handoff. Do not promote the implemented Shopify path into live-production truth without current provider and browser evidence.
+Current `main` implementation and exact evidence outrank stale prose. JussPay/Stripe is the active commerce design; Shopify is retained for historical recovery only. Keep documentation aligned with verified source, CI, deployed release and provider outcomes. Do not expose credentials, private operational details or customer data, and do not promote source or deployment evidence into proof of successful payment or fulfillment.
 
 ## License
 

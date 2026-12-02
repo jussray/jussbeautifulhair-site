@@ -1,0 +1,11 @@
+{
+  "application": "jussbeautifulhair-site",
+  "repository": "jussray/jussbeautifulhair-site",
+  "commitSHA": "0c58c5c9df4d766adce79ffe4aa973c187be49dd",
+  "criterion": "Ecosystem onboarding inventory: repository inventoried at an exact head with root structure and component presence read from the portfolio audit matrix; staged export set generated from the house skill sources.",
+  "observedAt": "2026-12-02T11:35:25Z",
+  "evidenceHash": "290449eaa40dbfe94d50f8a4ebc7c25e37179345c1da9ec5b7f57fbe1f7f1b14",
+  "evidenceSource": "Portfolio audit lane matrix (lanes/customer.json) \u2014 GitHub connector readbacks at the named head; exact payload preserved in coverage/matrix-snapshot.json",
+  "status": "VERIFIED",
+  "authorizationGranted": false
+}

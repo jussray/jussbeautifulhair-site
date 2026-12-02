@@ -55,7 +55,20 @@ const parsedBase = new URL(baseURL);
 assert(parsedBase.origin === expectedOrigin, `LIVE_STOREFRONT_URL must be exactly ${expectedOrigin}.`);
 
 await mkdir(outputDir, { recursive: true });
-const { browser, transport: liveBrowserTransport } = await connectJbhProofBrowser(chromium);
+
+// Recurrence guard (2026-12-02): this proof used to die silently. A failure
+// before the success manifest was written — e.g. Cloudflare CDP browser
+// acquisition rejecting the Browser Run token in ~1s, before any assertion
+// ran — left the artifact directory empty, so the red run named no failing
+// assertion ("step UNKNOWN") and the upload step failed on missing files.
+// Browser acquisition now happens inside the guarded flow, every failure
+// writes failure-manifest.json (error name, message, and phase) into the
+// artifact directory before the error is rethrown, and the workflow retries
+// once with local Chromium only when the manifest phase is
+// "browser-acquisition".
+let browser;
+let liveBrowserTransport;
+let failurePhase = "browser-acquisition";
 const consoleErrors = [];
 const forbiddenRuntimeRequests = [];
 const results = [];
@@ -69,6 +82,9 @@ function watchForbiddenRuntimeRequests(page, label) {
 }
 
 try {
+  ({ browser, transport: liveBrowserTransport } = await connectJbhProofBrowser(chromium));
+  failurePhase = "live-proof";
+
   const versionPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const versionResponse = await versionPage.goto(`${baseURL}/version`, {
     waitUntil: "domcontentloaded",
@@ -258,6 +274,27 @@ try {
   );
 
   console.log(`Live JBH front-door Playwright proof passed for ${expectedHead}.`);
+} catch (error) {
+  await writeFile(
+    `${outputDir}/failure-manifest.json`,
+    `${JSON.stringify(
+      {
+        expectedHead,
+        failedAt: new Date().toISOString(),
+        origin: expectedOrigin,
+        status: "failed",
+        phase: failurePhase,
+        liveBrowserTransport: liveBrowserTransport ?? null,
+        error: {
+          name: error?.name || "Error",
+          message: error?.message || String(error),
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  ).catch(() => {});
+  throw error;
 } finally {
-  await browser.close();
+  if (browser) await browser.close();
 }

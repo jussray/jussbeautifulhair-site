@@ -881,7 +881,7 @@ export default {
       // independently proves catalog, merchant, webhook, and ledger readiness.
       const expectedMode = commerce.mode === "live" ? "live" : "sandbox";
       const health = await handleJussPaySandbox(
-        new Request(new URL(`/api/jusspay/${expectedMode}/checkout`, request.url)), env);
+        new Request(new URL(`/api/jusspay/${expectedMode}/checkout`, request.url)), env, commerce);
       const readiness = await health.json().catch(() => null);
       if (!health.ok || readiness?.enabled !== true || readiness.mode !== expectedMode) {
         return json({ mode: unavailableMode, products: [] });

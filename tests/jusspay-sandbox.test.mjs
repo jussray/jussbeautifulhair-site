@@ -6,6 +6,21 @@ const requestId='b7f332cd-7930-42a9-8f9d-3f1c777a5f4b';
 const body={requestId,shipping:'standard',lines:[{merchandiseId:variant,quantity:2}]};
 const mapping={[variant]:'JBH-APPROVED-1'};
 const makeRequest=(payload=body,origin='https://jussbeautifulhair.com')=>new Request('https://jussbeautifulhair.com/api/jusspay/sandbox/checkout',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(payload)});
+test('only matching server catalog amounts allow checkout',async()=>{
+ const commerce={catalog:[{variants:[{id:variant,price:75}]}]};
+ let actual=7499, forwarded;
+ const env={JBH_JUSSPAY_SANDBOX_ENABLED:'true',JBH_JUSSPAY_VARIANT_SKUS:JSON.stringify(mapping),JBH_JUSSPAY_STOREFRONT_KEY:'x'.repeat(32),
+  JBH_JUSSPAY:{async fetch(_path,init){
+   if(init.method==='GET')return Response.json({ready:true,mode:'sandbox',chargesEnabled:true,unitAmounts:{'JBH-APPROVED-1':actual}});
+   forwarded=JSON.parse(init.body);
+   return Response.json({url:'https://checkout.stripe.com/c/pay/cs_test_fixture',orderId:'jbho_fixture'});
+  }}};
+ assert.equal((await handleJussPaySandbox(makeRequest(),env,commerce)).status,503);
+ assert.equal(forwarded,undefined);
+ actual=7500;
+ assert.equal((await handleJussPaySandbox(makeRequest(),env,commerce)).status,200);
+ assert.deepEqual(forwarded.expectedUnitAmounts,{'JBH-APPROVED-1':7500});
+});
 test('server maps Shopify variants to approved SKU without trusting client prices',()=>{
  assert.deepEqual(parseJussPayCart(body,mapping),{requestId,shipping:'standard',items:[{sku:'JBH-APPROVED-1',quantity:2}]});
  assert.throws(()=>parseJussPayCart({...body,price:1},mapping),/invalid_cart/);

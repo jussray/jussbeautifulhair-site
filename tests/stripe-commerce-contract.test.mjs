@@ -72,7 +72,9 @@ test("Test-mode sale catalog cannot appear on either public branded hostname",()
  assert.equal(commerce(env())?.mode,"test");
 });
 test("Direct live checkout is blocked by the Worker before JussPay unless the exact offer catalog is approved",()=>{
- assert.match(edge,/getStripeCommerceState\(env, PRODUCTS, request\.url\)\?\.mode !== "live"/);
+ assert.match(edge,/const commerce = getStripeCommerceState\(env, PRODUCTS, request\.url\)/);
+ assert.match(edge,/commerce\?\.mode !== "live"/);
+ assert.match(edge,/handleJussPaySandbox\(request, env, commerce\)/);
  assert.match(edge,/pathname === "\/api\/jusspay\/live\/checkout"/);
  assert.match(edge,/status: 404, headers: \{ "Cache-Control": "no-store" \}/);
 });

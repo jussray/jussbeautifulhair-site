@@ -209,3 +209,21 @@ test('session creation carries the exact expected mode to the JussPay order engi
   assert.equal(calls[1].headers['x-jbh-checkout-mode'],mode);
  }
 });
+
+
+for (const [status, expected] of [[200,200],[204,200],[400,400],[429,429],[500,503],[302,503]]) {
+  test(`webhook returns only sanitized acknowledgment for upstream ${status}`,async()=>{
+    const request=new Request('https://jussbeautifulhair.com/api/jusspay/webhook',{method:'POST',headers:{'stripe-signature':'synthetic','content-type':'application/json'},body:'{"id":"synthetic"}'});
+    const env={JBH_JUSSPAY:{async fetch(forwarded){
+      assert.equal(forwarded.headers.get('stripe-signature'),'synthetic');
+      assert.equal(await forwarded.text(),'{"id":"synthetic"}');
+      return new Response(status===204?null:'private synthetic fixture',{status,headers:{'x-private-diagnostic':'synthetic','location':'https://example.invalid/'}});
+    }}};
+    const response=await proxyJussPayWebhook(request,env);
+    assert.equal(response.status,expected);
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    assert.equal(response.headers.get('x-private-diagnostic'),null);
+    assert.equal(response.headers.get('location'),null);
+    assert.deepEqual(await response.json(),status>=200&&status<300?{received:true}:status===400?{error:'webhook_rejected'}:status===429?{error:'webhook_rate_limited'}:{error:'webhook_unavailable'});
+  });
+}

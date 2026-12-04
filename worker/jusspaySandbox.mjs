@@ -24,7 +24,12 @@ export async function proxyJussPayWebhook(request,env) {
   if(request.method!=='POST') return json({error:'method_not_allowed'},405);
   if(!env.JBH_JUSSPAY || typeof env.JBH_JUSSPAY.fetch!=='function') return json({error:'webhook_unavailable'},503);
   try {
-    return await env.JBH_JUSSPAY.fetch(new Request('https://jusspay.internal/jbh/webhook',request));
+    const upstream=await env.JBH_JUSSPAY.fetch(new Request('https://jusspay.internal/jbh/webhook',request));
+    // Stripe needs only an acknowledgment; never relay private service bodies or headers.
+    if(upstream.ok) return json({received:true});
+    if(upstream.status===400 || upstream.status===401 || upstream.status===403) return json({error:'webhook_rejected'},upstream.status);
+    if(upstream.status===429) return json({error:'webhook_rate_limited'},429);
+    return json({error:'webhook_unavailable'},503);
   } catch {
     return json({error:'webhook_unavailable'},503);
   }

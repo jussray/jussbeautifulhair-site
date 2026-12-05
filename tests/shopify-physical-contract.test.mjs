@@ -67,14 +67,17 @@ test("physical checkout sends only Shopify variant IDs and quantities", () => {
   // An unverified provider must never act as an implicit Shopify default.
   assert.match(checkout, /const \[checkoutMode, setCheckoutMode\] = useState<"pending" \| "shopify" \| "sandbox" \| "live">\("pending"\)/);
   const discovery = checkout.slice(checkout.indexOf("const discoverCheckoutMode"), checkout.indexOf("void discoverCheckoutMode()"));
-  assert.match(discovery, /setCheckoutModeResolved\(false\);\s+setCheckoutMode\("pending"\);/);
-  assert.match(discovery, /if \(!response\.ok \|\| state\.mode !== "shopify"\) \{[\s\S]*?setCheckoutModeResolved\(false\)[\s\S]*?setLegacyShopifyBlocked\(true\)[\s\S]*?return;/);
-  assert.match(discovery, /setCheckoutMode\("shopify"\); setCheckoutModeResolved\(true\);/);
+  assert.match(discovery, /setApprovedCartKey\(null\);\s+setCheckoutMode\("pending"\);/);
+  assert.match(discovery, /if \(!response\.ok \|\| state\.mode !== "shopify"\) \{[\s\S]*?setApprovedCartKey\(null\)[\s\S]*?setLegacyShopifyBlocked\(true\)[\s\S]*?return;/);
+  assert.match(discovery, /setCheckoutMode\("shopify"\); setApprovedCartKey\(cartKey\);/);
   assert.match(checkout, /const placeOrder = async \(\) => \{\s*if \(!checkoutModeResolved \|\| checkoutMode === "pending" \|\| submitting\) return;/);
   assert.match(checkout, /disabled=\{submitting \|\| !checkoutModeResolved \|\| checkoutMode === "pending" \|\| mixedCart\}/);
   assert.match(checkout, /ready\("\/api\/jusspay\/live\/checkout", "live"\)/);
   assert.match(checkout, /ready\("\/api\/jusspay\/sandbox\/checkout", "sandbox"\)/);
   assert.match(checkout, /const checkoutPath =[\s\S]*"\/api\/jusspay\/live\/checkout"[\s\S]*"\/api\/jusspay\/sandbox\/checkout"[\s\S]*"\/api\/shopify\/cart"/);
+  assert.match(checkout, /const checkoutModeResolved = approvedCartKey === cartKey/);
+  assert.match(checkout, /if \(submittingRef\.current\) return;\s*submittingRef\.current = true;/);
+  assert.match(discovery, /return state\.enabled === true && state\.mode === mode;/);
   assert.match(checkout, /merchandiseId:\s*item\.variantId/);
   assert.match(checkout, /quantity:\s*item\.qty/);
   assert.match(checkout, /assertApprovedShopifyCheckoutRedirect/);

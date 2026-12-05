@@ -15,7 +15,7 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkoutMode, setCheckoutMode] = useState<"pending" | "shopify" | "sandbox" | "live">("pending");
-  const [checkoutModeResolved, setCheckoutModeResolved] = useState(false);
+  const [approvedCartKey, setApprovedCartKey] = useState<string | null>(null);
   const [checkoutRetry, setCheckoutRetry] = useState(0);
   const [legacyShopifyBlocked, setLegacyShopifyBlocked] = useState(false);
   const [stripeCommerceMode, setStripeCommerceMode] = useState<"test" | "live" | null>(null);
@@ -24,18 +24,23 @@ export default function Checkout() {
   const mixedCart = items.some((item) => item.variantId.startsWith("jbh:")) && !stripeCart;
   const jussPayMode = (checkoutMode === "live" || checkoutMode === "sandbox") && !stripeCart;
   const checkoutAttempt = useRef<{ cart: string; requestId: string } | null>(null);
+  const submittingRef = useRef(false);
+  // Approval belongs to the exact cart and retry check, not merely a mode.
+  const cartKey = JSON.stringify([checkoutRetry, items.map((item) =>
+    [item.id, item.variantId, item.variant, item.price, item.qty])]);
+  const checkoutModeResolved = approvedCartKey === cartKey;
   const totalQuantity = items.reduce((sum, item) => sum + item.qty, 0);
 
   useEffect(() => {
     let active = true;
     const discoverCheckoutMode = async () => {
-      setCheckoutModeResolved(false);
+      setApprovedCartKey(null);
       setCheckoutMode("pending");
       setError(null);
       setStripeCommerceMode(null);
       setLegacyShopifyBlocked(false);
       if (stripeCart) {
-        if (active) { setCheckoutModeResolved(false); setLegacyShopifyBlocked(false); }
+        if (active) { setApprovedCartKey(null); setLegacyShopifyBlocked(false); }
         try {
           const response = await fetch("/api/commerce/catalog", { cache: "no-store" });
           const result = (await response.json().catch(() => ({}))) as {
@@ -60,12 +65,12 @@ export default function Checkout() {
           if (active) {
             setStripeCommerceMode(result.mode);
             setCheckoutMode(paymentMode);
-            setCheckoutModeResolved(true);
+            setApprovedCartKey(cartKey);
           }
         } catch {
           if (active) {
             setStripeCommerceMode(null);
-            setCheckoutModeResolved(false);
+            setApprovedCartKey(null);
             setError("Online checkout is unavailable for these items right now. Retry the check or return to the collection.");
           }
         }
@@ -78,7 +83,7 @@ export default function Checkout() {
         const state = (await response.json().catch(() => ({}))) as { mode?: string };
         if (!response.ok || state.mode !== "shopify") {
           if (active) {
-            setCheckoutModeResolved(false);
+            setApprovedCartKey(null);
             setLegacyShopifyBlocked(true);
             setError("This cart contains legacy Shopify items. Return to the collection for approved JussPay products.");
           }
@@ -86,7 +91,7 @@ export default function Checkout() {
         }
       } catch {
         if (active) {
-          setCheckoutModeResolved(false);
+          setApprovedCartKey(null);
           setLegacyShopifyBlocked(true);
           setError("Checkout is temporarily unavailable. Your cart has not been charged.");
         }
@@ -97,26 +102,27 @@ export default function Checkout() {
         try {
           const response = await fetch(path, { cache: "no-store" });
           if (!response.ok) return false;
-          return (await response.json()).mode === mode;
+          const state = await response.json();
+          return state.enabled === true && state.mode === mode;
         } catch {
           return false;
         }
       };
 
       if (await ready("/api/jusspay/live/checkout", "live")) {
-        if (active) { setCheckoutMode("live"); setCheckoutModeResolved(true); }
+        if (active) { setCheckoutMode("live"); setApprovedCartKey(cartKey); }
         return;
       }
       if (await ready("/api/jusspay/sandbox/checkout", "sandbox")) {
-        if (active) { setCheckoutMode("sandbox"); setCheckoutModeResolved(true); }
+        if (active) { setCheckoutMode("sandbox"); setApprovedCartKey(cartKey); }
         return;
       }
-      if (active) { setCheckoutMode("shopify"); setCheckoutModeResolved(true); }
+      if (active) { setCheckoutMode("shopify"); setApprovedCartKey(cartKey); }
     };
 
     void discoverCheckoutMode();
     return () => { active = false; };
-  }, [stripeCart, items.length, items.map((item) => item.id + ":" + item.variantId + ":" + item.variant + ":" + item.price).join("|"), checkoutRetry]);
+  }, [stripeCart, cartKey]);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -147,11 +153,14 @@ export default function Checkout() {
       setError("This cart mixes Stripe and Shopify items. Remove the old items and try again.");
       return;
     }
+    // Close the synchronous double-click window before React renders disabled.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
 
     try {
-      const cartFingerprint = JSON.stringify(items.map((item) => [item.variantId, item.qty]));
+      const cartFingerprint = JSON.stringify([checkoutMode, items.map((item) => [item.variantId, item.qty])]);
       if (!checkoutAttempt.current || checkoutAttempt.current.cart !== cartFingerprint) {
         checkoutAttempt.current = { cart: cartFingerprint, requestId: crypto.randomUUID() };
       }
@@ -203,6 +212,7 @@ export default function Checkout() {
           ? checkoutError.message
           : "Checkout failed. Please try again.",
       );
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

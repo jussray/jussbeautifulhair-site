@@ -123,6 +123,15 @@ function captureConsoleErrors(page, consoleErrors, shouldIgnore = () => false) {
   page.on("pageerror", (error) => consoleErrors.push(error.message));
 }
 
+// This local commerce proof has no font-CDN dependency. The viewport
+// assertions use the storefront's own fallback font stack.
+async function createFixturePage(browser, options) {
+  const page = await browser.newPage(options);
+  await page.route("https://fonts.googleapis.com/css2?*", route =>
+    route.fulfill({ contentType: "text/css", body: "/* local font fallback */" }));
+  return page;
+}
+
 async function configureFunnelMock(page, evidence) {
   await page.route("**/api/funnel", async (route) => {
     if (evidence) {
@@ -155,7 +164,7 @@ async function configureCommerceDefaultOffMock(page) {
 }
 
 async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleErrors) {
-  const page = await browser.newPage({ viewport });
+  const page = await createFixturePage(browser, { viewport });
   captureConsoleErrors(page, consoleErrors);
   // Checkout emits first-party funnel events. Vite has no Worker API, so
   // preserve a successful telemetry boundary while keeping console errors visible.
@@ -212,6 +221,54 @@ async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleEr
   await page.close();
   return {legacyRequests,staleCartCheckoutDisabled:true,firstPartyRetryFailClosed:true};
 }
+async function proveJussPayCheckoutHandoff(browser, viewport, label, consoleErrors) {
+  const page=await createFixturePage(browser, {viewport});
+  captureConsoleErrors(page,consoleErrors);
+  await configureFunnelMock(page,null);
+  const product=mockProducts[0];
+  const variant={id:`jbh:${product.id}:0`,option:'14"',price:52.99};
+  const sessionURL="https://checkout.stripe.com/c/pay/cs_test_JBHLocalFixture";
+  let submitCount=0, submitted=null, handoffs=0;
+  await page.route("**/api/commerce/catalog",route=>route.fulfill({
+    json:{mode:"test",products:[{...product,variants:[variant]}]},
+  }));
+  await page.route("**/api/shopify/**",()=>{throw new Error("JussPay cart attempted Shopify");});
+  await page.route("**/api/jusspay/sandbox/checkout",async route=>{
+    if(route.request().method()==="GET"){
+      await route.fulfill({json:{enabled:true,mode:"sandbox"}});
+      return;
+    }
+    assert(route.request().method()==="POST","Unexpected checkout method");
+    submitCount+=1;
+    submitted=route.request().postDataJSON();
+    await route.fulfill({json:{mode:"sandbox",url:sessionURL}});
+  });
+  await page.route(sessionURL,async route=>{
+    handoffs+=1;
+    await route.fulfill({contentType:"text/html",body:"<!doctype html><title>Mock Stripe test checkout</title>"});
+  });
+  await page.addInitScript(({product,variant})=>{
+    sessionStorage.setItem("jbh_cart_v2",JSON.stringify([{
+      id:product.id,name:product.name,variantId:variant.id,variant:variant.option,price:variant.price,qty:1,image:product.image
+    }]));
+  },{product,variant});
+  await page.goto(`${baseURL}/#/checkout`,{waitUntil:"domcontentloaded"});
+  const button=page.getByRole("button",{name:"Continue to Stripe test checkout"});
+  await button.and(page.locator(":enabled")).waitFor();
+  await Promise.all([
+    page.waitForURL(sessionURL),
+    button.evaluate(element=>{element.click();element.click();}),
+  ]);
+  assert(submitCount===1&&handoffs===1,`${label} did not produce exactly one checkout handoff`);
+  assert(Object.keys(submitted??{}).sort().join(",")==="lines,requestId,shipping","Browser sent unintended checkout fields");
+  assert(/^[0-9a-f-]{36}$/i.test(submitted.requestId),"Request ID was not attached");
+  assert(submitted.shipping==="standard"&&JSON.stringify(submitted.lines)===JSON.stringify([
+    {merchandiseId:variant.id,quantity:1}
+  ]),"Checkout sent a stale item or browser price");
+  await page.close();
+  return {submitCount,handoffs,mode:"mocked-test"};
+}
+
 async function configureMocks(page, evidence) {
   await configureCommerceDefaultOffMock(page);
   await configureFunnelMock(page, evidence);
@@ -347,7 +404,7 @@ async function triggerCatalogRefetch(page) {
 }
 
 async function proveProductRefetchFailClosed(browser, viewport, label, consoleErrors) {
-  const page = await browser.newPage({ viewport });
+  const page = await createFixturePage(browser, { viewport });
   let expectingCatalog503 = false;
   captureConsoleErrors(
     page,
@@ -439,7 +496,7 @@ try {
   await waitForServer();
   browser = await chromium.launch({ headless: true });
 
-  const desktop = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+  const desktop = await createFixturePage(browser, { viewport: { width: 1440, height: 1100 } });
   captureConsoleErrors(desktop, consoleErrors);
   const desktopReadiness = await configureMocks(desktop, evidence);
 
@@ -495,7 +552,7 @@ try {
     );
   }
 
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const mobile = await createFixturePage(browser, { viewport: { width: 390, height: 844 } });
   captureConsoleErrors(mobile, consoleErrors);
   const mobileReadiness = await configureMocks(mobile, evidence);
   await mobile.goto(`${baseURL}/#/shop`, { waitUntil: "domcontentloaded" });
@@ -515,6 +572,11 @@ try {
   evidence.jussPayPrimary = {
     desktop: await proveJussPayNoShopifyFallback(browser,{width:1440,height:1100},"desktop",consoleErrors),
     mobile: await proveJussPayNoShopifyFallback(browser,{width:390,height:844},"mobile",consoleErrors),
+  };
+
+  evidence.jussPayCheckout = {
+    desktop: await proveJussPayCheckoutHandoff(browser,{width:1440,height:1100},"desktop",consoleErrors),
+    mobile: await proveJussPayCheckoutHandoff(browser,{width:390,height:844},"mobile",consoleErrors),
   };
 
   evidence.refetchTruth.desktopCatalogRequests = await proveProductRefetchFailClosed(

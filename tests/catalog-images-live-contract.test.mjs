@@ -102,8 +102,8 @@ test("production evidence selects the active provider and retains Shopify image 
   const production = workflow.slice(workflow.indexOf("  production-proof:"));
   assert.match(production, /run: node scripts\/catalog-images-live-playwright\.mjs/);
   assert.match(production, /if: needs\.verify\.outputs\.commerce_provider == 'shopify'/);
-  assert.match(production, /Prove JussPay production provider without issuing payment/);
-  assert.match(production, /if: needs\.verify\.outputs\.commerce_provider == 'jusspay'/);
+  assert.match(production, /- name: Prove JussPay production provider without issuing payment\n\s+if: always\(\) && steps\.exact_worker_build\.outcome == 'success' && needs\.verify\.outputs\.commerce_provider == 'jusspay'/);
+  assert.match(production, /assert\.equal\(identity\.sourceCommitSha,\s*process\.env\.EXPECTED_HEAD_SHA/);
   assert.match(production, /artifacts\/jusspay-production\/provider\.json/);
   assert.match(workflow, /artifacts\/catalog-images-live\//);
 });

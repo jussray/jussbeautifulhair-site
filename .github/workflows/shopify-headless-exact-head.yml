@@ -251,6 +251,7 @@ jobs:
         run: npm exec -- playwright install --with-deps chromium
 
       - name: Wait for exact Cloudflare Worker build
+        id: exact_worker_build
         if: github.event_name == 'push'
         shell: bash
         env:
@@ -296,7 +297,7 @@ jobs:
               printf 'Cloudflare Worker build failed for %s\n' "$EXPECTED_HEAD_SHA" >&2
               exit 1
             fi
-            if [ "$attempt" -eq 90 ]; then
+            if [ "$attempt" -eq 300 ]; then
               printf 'Cloudflare Worker build did not complete for %s\n' "$EXPECTED_HEAD_SHA" >&2
               exit 1
             fi
@@ -341,7 +342,7 @@ jobs:
         run: node scripts/catalog-images-live-playwright.mjs
 
       - name: Prove JussPay production provider without issuing payment
-        if: needs.verify.outputs.commerce_provider == 'jusspay'
+        if: always() && steps.exact_worker_build.outcome == 'success' && needs.verify.outputs.commerce_provider == 'jusspay'
         env:
           LIVE_STOREFRONT_URL: ${{ env.LIVE_STOREFRONT_URL }}
         run: |
@@ -349,6 +350,12 @@ jobs:
           import assert from 'node:assert/strict';
           import {mkdir,writeFile} from 'node:fs/promises';
           const origin = new URL(process.env.LIVE_STOREFRONT_URL).origin;
+          const proof = await fetch(origin + '/.well-known/jbh-build-proof.json',{headers:{accept:'application/json'},cache:'no-store'});
+          assert.equal(proof.status,200,'Exact deployed identity must be readable');
+          const identity = await proof.json();
+          assert.equal(identity.contract,'jbh-public-build-proof-v1');
+          assert.equal(identity.publicSafe,true);
+          assert.equal(identity.sourceCommitSha,process.env.EXPECTED_HEAD_SHA,'JussPay readback must match the exact deployed SHA');
           const response = await fetch(origin + '/api/commerce/catalog',{headers:{accept:'application/json'},cache:'no-store'});
           assert.equal(response.status,200,'JussPay catalog discovery must return HTTP 200');
           const catalog = await response.json();
@@ -363,8 +370,9 @@ jobs:
           const legacy = await fetch(origin + '/api/shopify/catalog',{cache:'no-store'});
           assert.equal(legacy.status,503,'Shopify route must be disabled in JussPay-only production');
           await mkdir('artifacts/jusspay-production',{recursive:true});
-          await writeFile('artifacts/jusspay-production/provider.json',JSON.stringify({provider:'jusspay',mode:catalog.mode,legacyShopifyDisabled:true,scope:'no-payment-readback',url:origin,observed_at:new Date().toISOString()},null,2));
-          console.log('JussPay provider verified without payment:',catalog.mode);
+          const checkoutReady = catalog.mode === 'live';
+          await writeFile('artifacts/jusspay-production/provider.json',JSON.stringify({provider:'jusspay',mode:catalog.mode,checkoutReady,legacyShopifyDisabled:true,scope:'no-payment-readback',sourceCommitSha:identity.sourceCommitSha,url:origin,observed_at:new Date().toISOString()},null,2));
+          console.log(checkoutReady ? 'JussPay live catalog observed; payment not tested.' : 'JussPay selected but checkout is unavailable; commercial launch remains blocked.');
           NODE
       - name: Write canonical production receipt
         if: github.event_name == 'push' && success()

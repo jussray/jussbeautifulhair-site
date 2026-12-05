@@ -24,12 +24,27 @@ export async function proxyJussPayWebhook(request,env) {
   if(request.method!=='POST') return json({error:'method_not_allowed'},405);
   if(!env.JBH_JUSSPAY || typeof env.JBH_JUSSPAY.fetch!=='function') return json({error:'webhook_unavailable'},503);
   try {
-    return await env.JBH_JUSSPAY.fetch(new Request('https://jusspay.internal/jbh/webhook',request));
+    const upstream=await env.JBH_JUSSPAY.fetch(new Request('https://jusspay.internal/jbh/webhook',request));
+    // Stripe needs only an acknowledgment; never relay private service bodies or headers.
+    if(upstream.ok) return json({received:true});
+    if(upstream.status===400 || upstream.status===401 || upstream.status===403) return json({error:'webhook_rejected'},upstream.status);
+    if(upstream.status===429) return json({error:'webhook_rate_limited'},429);
+    return json({error:'webhook_unavailable'},503);
   } catch {
     return json({error:'webhook_unavailable'},503);
   }
 }
-async function upstreamReady(env,live) {
+function storefrontPrices(commerce,mapping) {
+  const prices = new Map();
+  for(const product of commerce.catalog) for(const variant of product.variants) {
+    const sku = mapping?.[variant.id];
+    const amount = Math.round(variant.price * 100);
+    if(!SKU.test(sku||'') || !Number.isSafeInteger(amount) || amount<1 || (prices.has(sku) && prices.get(sku)!==amount)) return null;
+    prices.set(sku,amount);
+  }
+  return prices.size ? prices : null;
+}
+async function upstreamReady(env,live,prices) {
   try {
     const response=await env.JBH_JUSSPAY.fetch('https://jusspay.internal/jbh/health',{
       method:'GET',headers:{'x-jbh-storefront-key':env.JBH_JUSSPAY_STOREFRONT_KEY},
@@ -37,10 +52,11 @@ async function upstreamReady(env,live) {
     });
     if(!response.ok)return false;
     const state=await response.json();
-    return state?.ready===true&&state.mode===(live?'live':'sandbox')&&state.chargesEnabled===true;
+    return state?.ready===true&&state.mode===(live?'live':'sandbox')&&state.chargesEnabled===true&&
+      (!prices||[...prices].every(([sku,amount])=>state.unitAmounts?.[sku]===amount));
   }catch{return false;}
 }
-export async function handleJussPaySandbox(request,env) {
+export async function handleJussPaySandbox(request,env,commerce) {
   const path=new URL(request.url).pathname;
   const live=path==='/api/jusspay/live/checkout';
   const publicOrigin=new URL(request.url).origin;
@@ -55,7 +71,8 @@ export async function handleJussPaySandbox(request,env) {
     let mapping;
     try { mapping=JSON.parse(env.JBH_JUSSPAY_VARIANT_SKUS||'null'); } catch { return json({error:'mapping_unavailable'},503); }
     if(!mapping || typeof mapping!=='object' || Array.isArray(mapping) || !Object.keys(mapping).length || Object.entries(mapping).some(([variant,sku])=>!VARIANT.test(variant) || typeof sku!=='string' || !SKU.test(sku))) return json({error:'mapping_unavailable'},503);
-    if(!await upstreamReady(env,live))return json({error:unavailable},503);
+    const prices=commerce ? storefrontPrices(commerce,mapping) : null;
+    if((commerce&&!prices) || !await upstreamReady(env,live,prices))return json({error:unavailable},503);
     return json({enabled:true,mode:live?'live':'sandbox'});
   }
   if(request.method!=='POST') return json({error:'method_not_allowed'},405);
@@ -74,8 +91,11 @@ export async function handleJussPaySandbox(request,env) {
     const code=error instanceof Error?error.message:'invalid_cart';
     return json({error:code},code==='mapping_unavailable'?503:400);
   }
+  const prices=commerce ? storefrontPrices(commerce,mapping) : null;
+  if((commerce&&!prices) || (prices&&payload.items.some(item=>!prices.has(item.sku))))return json({error:'mapping_unavailable'},503);
+  if(prices)payload.expectedUnitAmounts=Object.fromEntries(payload.items.map(({sku})=>[sku,prices.get(sku)]));
   // Validate the upstream lane before any session-creation request.
-  if(!await upstreamReady(env,live))return json({error:live?'live_unavailable':'sandbox_unavailable'},503);
+  if(!await upstreamReady(env,live,prices))return json({error:live?'live_unavailable':'sandbox_unavailable'},503);
   try {
     const upstream=await env.JBH_JUSSPAY.fetch('https://jusspay.internal/jbh/checkout',{
       method:'POST',headers:{'content-type':'application/json','x-jbh-storefront-key':env.JBH_JUSSPAY_STOREFRONT_KEY,'x-jbh-checkout-mode':live?'live':'sandbox'},

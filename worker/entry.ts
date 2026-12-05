@@ -441,14 +441,15 @@ export default {
     }
 
     if (pathname === "/api/jusspay/sandbox/checkout" || pathname === "/api/jusspay/live/checkout") {
+      const commerce = getStripeCommerceState(env, PRODUCTS, request.url);
       // Direct POSTs cannot bypass the live catalog and exact approved offers.
       if (pathname === "/api/jusspay/live/checkout" &&
-          getStripeCommerceState(env, PRODUCTS, request.url)?.mode !== "live") {
+          commerce?.mode !== "live") {
         return Response.json({ error: "not_found" }, {
           status: 404, headers: { "Cache-Control": "no-store" },
         });
       }
-      return handleJussPaySandbox(request, env);
+      return handleJussPaySandbox(request, env, commerce);
     }
 
     if (pathname === VERSION_PATH) {

@@ -6,6 +6,21 @@ const requestId='b7f332cd-7930-42a9-8f9d-3f1c777a5f4b';
 const body={requestId,shipping:'standard',lines:[{merchandiseId:variant,quantity:2}]};
 const mapping={[variant]:'JBH-APPROVED-1'};
 const makeRequest=(payload=body,origin='https://jussbeautifulhair.com')=>new Request('https://jussbeautifulhair.com/api/jusspay/sandbox/checkout',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(payload)});
+test('only matching server catalog amounts allow checkout',async()=>{
+ const commerce={catalog:[{variants:[{id:variant,price:75}]}]};
+ let actual=7499, forwarded;
+ const env={JBH_JUSSPAY_SANDBOX_ENABLED:'true',JBH_JUSSPAY_VARIANT_SKUS:JSON.stringify(mapping),JBH_JUSSPAY_STOREFRONT_KEY:'x'.repeat(32),
+  JBH_JUSSPAY:{async fetch(_path,init){
+   if(init.method==='GET')return Response.json({ready:true,mode:'sandbox',chargesEnabled:true,unitAmounts:{'JBH-APPROVED-1':actual}});
+   forwarded=JSON.parse(init.body);
+   return Response.json({url:'https://checkout.stripe.com/c/pay/cs_test_fixture',orderId:'jbho_fixture'});
+  }}};
+ assert.equal((await handleJussPaySandbox(makeRequest(),env,commerce)).status,503);
+ assert.equal(forwarded,undefined);
+ actual=7500;
+ assert.equal((await handleJussPaySandbox(makeRequest(),env,commerce)).status,200);
+ assert.deepEqual(forwarded.expectedUnitAmounts,{'JBH-APPROVED-1':7500});
+});
 test('server maps Shopify variants to approved SKU without trusting client prices',()=>{
  assert.deepEqual(parseJussPayCart(body,mapping),{requestId,shipping:'standard',items:[{sku:'JBH-APPROVED-1',quantity:2}]});
  assert.throws(()=>parseJussPayCart({...body,price:1},mapping),/invalid_cart/);
@@ -194,3 +209,21 @@ test('session creation carries the exact expected mode to the JussPay order engi
   assert.equal(calls[1].headers['x-jbh-checkout-mode'],mode);
  }
 });
+
+
+for (const [status, expected] of [[200,200],[204,200],[400,400],[429,429],[500,503],[302,503]]) {
+  test(`webhook returns only sanitized acknowledgment for upstream ${status}`,async()=>{
+    const request=new Request('https://jussbeautifulhair.com/api/jusspay/webhook',{method:'POST',headers:{'stripe-signature':'synthetic','content-type':'application/json'},body:'{"id":"synthetic"}'});
+    const env={JBH_JUSSPAY:{async fetch(forwarded){
+      assert.equal(forwarded.headers.get('stripe-signature'),'synthetic');
+      assert.equal(await forwarded.text(),'{"id":"synthetic"}');
+      return new Response(status===204?null:'private synthetic fixture',{status,headers:{'x-private-diagnostic':'synthetic','location':'https://example.invalid/'}});
+    }}};
+    const response=await proxyJussPayWebhook(request,env);
+    assert.equal(response.status,expected);
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    assert.equal(response.headers.get('x-private-diagnostic'),null);
+    assert.equal(response.headers.get('location'),null);
+    assert.deepEqual(await response.json(),status>=200&&status<300?{received:true}:status===400?{error:'webhook_rejected'}:status===429?{error:'webhook_rate_limited'}:{error:'webhook_unavailable'});
+  });
+}

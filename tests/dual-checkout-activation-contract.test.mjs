@@ -17,7 +17,7 @@ test("Stripe routes stay disabled by default at the outer Worker boundary", () =
 });
 
 test("JussPay activates only after explicit runtime readiness discovery", () => {
-  assert.match(checkout, /const \[checkoutMode, setCheckoutMode\] = useState<"shopify" \| "sandbox" \| "live">\("shopify"\)/);
+  assert.match(checkout, /const \[checkoutMode, setCheckoutMode\] = useState<"pending" \| "shopify" \| "sandbox" \| "live">\("pending"\)/);
   assert.match(checkout, /ready\("\/api\/jusspay\/live\/checkout", "live"\)/);
   assert.match(checkout, /ready\("\/api\/jusspay\/sandbox\/checkout", "sandbox"\)/);
   assert.match(checkout, /checkoutMode === "live"[\s\S]*"\/api\/jusspay\/live\/checkout"[\s\S]*checkoutMode === "sandbox"[\s\S]*"\/api\/jusspay\/sandbox\/checkout"[\s\S]*"\/api\/shopify\/cart"/);
@@ -30,4 +30,19 @@ test("JussPay activates only after explicit runtime readiness discovery", () => 
 test("Stripe checkout requires server credentials and uses idempotent sessions", () => {
   assert.match(worker, /if \(!storeOrigin \|\| !env\.STRIPE_SECRET_KEY\)/);
   assert.match(worker, /idempotencyKey:\s*`jbh-checkout-\$\{reference\}`/);
+});
+
+test("Unresolved checkout does not present Shopify as the default or submit payment", () => {
+  assert.match(checkout, /setCheckoutMode\("pending"\)/);
+  assert.match(checkout, /if \(!checkoutModeResolved \|\| checkoutMode === "pending" \|\| submitting\) return/);
+  assert.match(checkout, /!checkoutModeResolved \? \(error \? "Checkout unavailable" : "Checking checkout"\)/);
+  assert.match(checkout, /Continue to secure JussPay checkout/);
+});
+
+test("JussPay readback is independently exact-head bound and reports disabled checkout", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/shopify-headless-exact-head.yml", import.meta.url), "utf8");
+  assert.match(workflow, /steps\.exact_worker_build\.outcome == 'success'/);
+  assert.match(workflow, /identity\.sourceCommitSha,process\.env\.EXPECTED_HEAD_SHA/);
+  assert.match(workflow, /const checkoutReady = catalog\.mode === 'live'/);
+  assert.match(workflow, /commercial launch remains blocked/);
 });

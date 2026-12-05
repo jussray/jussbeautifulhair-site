@@ -72,7 +72,9 @@ test("Test-mode sale catalog cannot appear on either public branded hostname",()
  assert.equal(commerce(env())?.mode,"test");
 });
 test("Direct live checkout is blocked by the Worker before JussPay unless the exact offer catalog is approved",()=>{
- assert.match(edge,/getStripeCommerceState\(env, PRODUCTS, request\.url\)\?\.mode !== "live"/);
+ assert.match(edge,/const commerce = getStripeCommerceState\(env, PRODUCTS, request\.url\)/);
+ assert.match(edge,/commerce\?\.mode !== "live"/);
+ assert.match(edge,/handleJussPaySandbox\(request, env, commerce\)/);
  assert.match(edge,/pathname === "\/api\/jusspay\/live\/checkout"/);
  assert.match(edge,/status: 404, headers: \{ "Cache-Control": "no-store" \}/);
 });
@@ -182,4 +184,16 @@ test("Physical browser proof models first-party commerce as default-off without 
  assert.match(script,/page\.route\("\*\*\/api\/commerce\/catalog"/);
  assert.match(script,/body: JSON\.stringify\(\{ mode: "shopify", products: \[\] \}\)/);
  assert.match(script,/assert\(consoleErrors\.length === 0/);
+});
+
+test("physical browser proof checks payment stays locked until explicit provider discovery", () => {
+ const script=readFileSync(new URL("../scripts/shopify-physical-playwright.mjs",import.meta.url),"utf8");
+ assert.match(script,/route\.request\(\)\.method\(\) === "GET", "Shopify fixture must not submit to JussPay\."/);
+ assert.match(script,/await releaseReadiness\.promise/);
+ assert.match(script,/body: JSON\.stringify\(\{ mode: "disabled", enabled: false \}\)/);
+ assert.match(script,/await pending\.isDisabled\(\)/);
+ assert.match(script,/evidence\.cartRequests === cartRequestsBefore && evidence\.checkoutNavigations === checkoutNavigationsBefore/);
+ assert.match(script,/finally \{\s+readiness\.releaseReadiness\(\);/);
+ assert.match(script,/await proveShopifyCheckoutReadiness\(desktop, desktopReadiness, evidence, "desktop"\)/);
+ assert.match(script,/await proveShopifyCheckoutReadiness\(mobile, mobileReadiness, evidence, "mobile"\)/);
 });

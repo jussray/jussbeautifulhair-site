@@ -255,7 +255,7 @@ test("main commerce gate waits for the exact Worker build and emits verified onl
   assert.match(mainShopifyWorkflow, /Workers Builds: jussbeautifulhair-site/);
   assert.match(mainShopifyWorkflow, /artifact:\/\/frontdoor-live\/manifest\.json/);
   assert.match(mainShopifyWorkflow, /artifact:\/\/shopify-production\//);
-  assert.match(mainShopifyWorkflow, /runtime:\/\/\$\{url\.host\}\/version/);
+  assert.match(mainShopifyWorkflow, /runtime:\/\/\$\{url\.host\}\/\.well-known\/jbh-build-proof\.json/);
   assert.match(mainShopifyWorkflow, /non_authoritative_markers: \['receipt'\]/);
   assert.match(mainShopifyWorkflow, /https:\/\/jussbeautifulhair\.com\/\.well-known\/jbh-build-proof\.json/);
   assert.doesNotMatch(mainShopifyWorkflow, /wrangler[^\n]*deploy/i);

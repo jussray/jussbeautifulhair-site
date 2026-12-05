@@ -216,6 +216,23 @@ async function configureMocks(page, evidence) {
   await configureCommerceDefaultOffMock(page);
   await configureFunnelMock(page, evidence);
 
+  const readinessStarted = Promise.withResolvers();
+  const releaseReadiness = Promise.withResolvers();
+  for (const mode of ["live", "sandbox"]) {
+    await page.route(`**/api/jusspay/${mode}/checkout`, async (route) => {
+      assert(route.request().method() === "GET", "Shopify fixture must not submit to JussPay.");
+      if (mode === "live") {
+        readinessStarted.resolve();
+        await releaseReadiness.promise;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ mode: "disabled", enabled: false }),
+      });
+    });
+  }
+
   await page.route("**/api/shopify/catalog", async (route) => {
     evidence.catalogRequests += 1;
     await route.fulfill({
@@ -252,6 +269,38 @@ async function configureMocks(page, evidence) {
       body: "<!doctype html><title>Mock Shopify Checkout</title><h1>Shopify Checkout</h1>",
     });
   });
+
+  return { readinessStarted: readinessStarted.promise, releaseReadiness: releaseReadiness.resolve };
+}
+
+async function proveShopifyCheckoutReadiness(page, readiness, evidence, label) {
+  const submit = page.getByTestId("button-place-order");
+  const pending = submit.filter({ hasText: "Checking secure checkout" });
+  const cartRequestsBefore = evidence.cartRequests;
+  const checkoutNavigationsBefore = evidence.checkoutNavigations;
+  try {
+    await pending.waitFor({ state: "visible", timeout: 15_000 });
+    let timeout;
+    try {
+      await Promise.race([
+        readiness.readinessStarted,
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error(`${label} did not perform provider readiness discovery.`)), 15_000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+    assert(await pending.isDisabled(), `${label} enabled payment before provider discovery.`);
+    assert(!(await page.locator("body").innerText()).toLowerCase().includes("secure shopify checkout"),
+      `${label} advertised Shopify before provider discovery.`);
+    assert(evidence.cartRequests === cartRequestsBefore && evidence.checkoutNavigations === checkoutNavigationsBefore,
+      `${label} attempted checkout before provider discovery.`);
+  } finally {
+    readiness.releaseReadiness();
+  }
+  await page.getByText("Secure Shopify checkout", { exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: /^Continue to Shopify/ }).and(page.locator(":enabled")).waitFor({ state: "visible" });
 }
 
 async function configureRefetchTruthMock(page) {
@@ -392,7 +441,7 @@ try {
 
   const desktop = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   captureConsoleErrors(desktop, consoleErrors);
-  await configureMocks(desktop, evidence);
+  const desktopReadiness = await configureMocks(desktop, evidence);
 
   await desktop.goto(`${baseURL}/#/shop`, { waitUntil: "domcontentloaded" });
   await desktop.getByTestId("card-product-body-wave-human-hair-bundles").waitFor({ state: "visible" });
@@ -412,7 +461,7 @@ try {
   await desktop.screenshot({ path: `${outputDir}/cart-desktop.png`, fullPage: true });
 
   await desktop.getByTestId("button-checkout").click();
-  await desktop.getByTestId("button-place-order").waitFor({ state: "visible" });
+  await proveShopifyCheckoutReadiness(desktop, desktopReadiness, evidence, "desktop");
   const checkoutText = (await desktop.locator("body").innerText()).toLowerCase();
   assert(checkoutText.includes("secure shopify checkout"), "Physical checkout does not identify Shopify.");
   assert(!checkoutText.includes("stripe"), "Physical checkout still exposes Stripe copy.");
@@ -448,7 +497,7 @@ try {
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
   captureConsoleErrors(mobile, consoleErrors);
-  await configureMocks(mobile, evidence);
+  const mobileReadiness = await configureMocks(mobile, evidence);
   await mobile.goto(`${baseURL}/#/shop`, { waitUntil: "domcontentloaded" });
   await mobile.getByTestId("card-product-body-wave-human-hair-bundles").waitFor({ state: "visible" });
   await assertNoHorizontalOverflow(mobile, "mobile shop");
@@ -459,7 +508,7 @@ try {
   await mobile.getByTestId("button-add-to-cart-mobile").click();
   await mobile.getByTestId("link-cart").click();
   await mobile.getByTestId("button-checkout").click();
-  await mobile.getByTestId("button-place-order").waitFor({ state: "visible" });
+  await proveShopifyCheckoutReadiness(mobile, mobileReadiness, evidence, "mobile");
   await assertNoHorizontalOverflow(mobile, "mobile checkout");
   await mobile.screenshot({ path: `${outputDir}/checkout-mobile.png`, fullPage: true });
 
@@ -481,7 +530,7 @@ try {
     consoleErrors,
   );
 
-  assert(evidence.catalogRequests >= 2, "Desktop and mobile did not both request live catalog data.");
+  assert(evidence.catalogRequests >= 2, "Desktop and mobile did not both request the mocked Shopify catalog.");
   assert(consoleErrors.length === 0, `Browser console errors: ${consoleErrors.join(" | ")}`);
 
   await writeFile(
@@ -490,13 +539,16 @@ try {
       {
         expectedHead,
         verifiedAt: new Date().toISOString(),
+        proofMode: "mocked-provider-browser",
+        liveCheckoutVerified: false,
         route: "/#/shop -> /#/product/:handle -> /#/cart -> /#/checkout",
         viewports: ["1440x1100", "390x844"],
         evidence,
         assertions: [
-          "Shop renders supplier-backed live-catalog response inside existing JBH visual shell",
+          "Shop renders the mocked Shopify catalog inside the JBH visual shell",
           "product selection stores Shopify variant GID rather than static price identity",
-          "cart and checkout remain usable on desktop and mobile",
+          "desktop and mobile block payment and withhold Shopify branding while provider readiness is pending",
+          "Shopify copy and the enabled checkout action appear only after the mock provider gate settles",
           "physical checkout sends only merchandiseId and quantity",
           "physical checkout no longer presents Stripe as the active payment handoff",
           "branded Shopify checkout URL escapes to the canonical Shopify host without changing the cart path or key",

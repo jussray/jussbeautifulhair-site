@@ -370,7 +370,7 @@ jobs:
         if: github.event_name == 'push' && success()
         shell: bash
         env:
-          RECEIPT_URL: https://jussbeautifulhair.com/version
+          RECEIPT_URL: https://jussbeautifulhair.com/.well-known/jbh-build-proof.json
           JBH_COMMERCE_PROVIDER: ${{ needs.verify.outputs.commerce_provider }}
         run: |
           set -euo pipefail
@@ -435,7 +435,7 @@ jobs:
             evidence_refs: [
               'artifact://frontdoor-live/manifest.json',
               commerceProvider === 'shopify' ? 'artifact://shopify-production/' : 'artifact://jusspay-production/provider.json',
-              `runtime://${url.host}/version`,
+              `runtime://${url.host}/.well-known/jbh-build-proof.json`,
               `github-actions://${repo}/runs/${runId}`,
             ],
             invalidated_by: [],

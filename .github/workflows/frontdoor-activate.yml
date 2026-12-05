@@ -71,7 +71,10 @@ jobs:
       - name: Install locked storefront dependencies
         run: npm ci
 
-      - name: Run repository contract suite
+      - name: Run repository contract suite and stamp approved public build identity
+        env:
+          JBH_PUBLIC_BUILD_PROVIDER: cloudflare-manual-activation
+          JBH_PUBLIC_BUILD_SHA: ${{ env.EXPECTED_HEAD_SHA }}
         run: |
           npm run check
           npm test

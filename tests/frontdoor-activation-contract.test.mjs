@@ -56,6 +56,12 @@ test("front-door production activation remains manual, founder-approved, and exa
   assert.match(activationWorkflow, /test \"\$CONFIRM_ACTION\" = \"activate-frontdoor\"/);
 });
 
+test("manual activation stamps exact public build provenance without impersonating Workers Builds", () => {
+  assert.match(activationWorkflow, /JBH_PUBLIC_BUILD_PROVIDER: cloudflare-manual-activation/);
+  assert.match(activationWorkflow, /JBH_PUBLIC_BUILD_SHA: \$\{\{ env\.EXPECTED_HEAD_SHA \}\}/);
+  assert.match(activationWorkflow, /npm run verify:deploy/);
+});
+
 test("front-door activation requires Cloudflare credentials and proxied root DNS", () => {
   assert.match(activationWorkflow, /secrets\.CLOUDFLARE_API_TOKEN/);
   assert.match(activationWorkflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
@@ -132,17 +138,17 @@ test("post-deploy route identity is exact and failed proof removes only that rou
 
 test("live Playwright proof binds to the branded origin and rejects Shopify password wall", () => {
   assert.match(livePlaywright, /https:\/\/jussbeautifulhair\.com/);
-  assert.match(livePlaywright, /\/version/);
-  assert.match(livePlaywright, /const versionPage = await browser\.newPage/);
-  assert.match(livePlaywright, /versionPage\.goto\(\`\$\{baseURL\}\/version\`/);
-  assert.doesNotMatch(livePlaywright, /await fetch\(\`\$\{baseURL\}\/version\`/);
-  assert.match(livePlaywright, /versionTransport: "chromium-navigation"/);
-  assert.match(livePlaywright, /versionPayload\.sha === expectedHead/);
-  assert.match(livePlaywright, /versionPayload\.identitySource === "runtime-binding"/);
-  assert.match(livePlaywright, /versionPayload\.identitySource === "asset-build-proof"/);
-  assert.match(livePlaywright, /versionPayload\.evidenceRole === "identity-observation"/);
-  assert.match(livePlaywright, /versionPayload\.authority === "none"/);
-  assert.match(livePlaywright, /versionIdentitySource: versionPayload\.identitySource/);
+  assert.match(livePlaywright, /\.well-known\/jbh-build-proof\.json/);
+  assert.match(livePlaywright, /const buildProofPage = await browser\.newPage/);
+  assert.match(livePlaywright, /jbh-public-build-proof-v1/);
+  assert.match(livePlaywright, /buildProof\.sourceCommitSha === expectedHead/);
+  assert.match(livePlaywright, /buildProof\.publicSafe === true/);
+  assert.match(livePlaywright, /cloudflare-workers-builds/);
+  assert.match(livePlaywright, /cloudflare-manual-activation/);
+  assert.doesNotMatch(livePlaywright, /versionPage\.goto/);
+  assert.match(livePlaywright, /identityTransport: "chromium-navigation"/);
+  assert.match(livePlaywright, /identityEvidenceRole: "identity-observation"/);
+  assert.match(livePlaywright, /identityAuthority: "none"/);
   assert.match(livePlaywright, /x-frame-options/);
   assert.match(livePlaywright, /content-signal/);
   assert.match(livePlaywright, /enter store using password/);
@@ -251,7 +257,7 @@ test("main commerce gate waits for the exact Worker build and emits verified onl
   assert.match(mainShopifyWorkflow, /artifact:\/\/shopify-production\//);
   assert.match(mainShopifyWorkflow, /runtime:\/\/\$\{url\.host\}\/version/);
   assert.match(mainShopifyWorkflow, /non_authoritative_markers: \['receipt'\]/);
-  assert.match(mainShopifyWorkflow, /https:\/\/jussbeautifulhair\.com\/version/);
+  assert.match(mainShopifyWorkflow, /https:\/\/jussbeautifulhair\.com\/\.well-known\/jbh-build-proof\.json/);
   assert.doesNotMatch(mainShopifyWorkflow, /wrangler[^\n]*deploy/i);
 });
 

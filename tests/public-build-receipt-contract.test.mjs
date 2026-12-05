@@ -48,3 +48,37 @@ test('fails closed on malformed or non-Cloudflare commit identity', () => {
     },
   );
 });
+
+test('binds explicit manual founder activation to its exact approved SHA without impersonating Workers Builds', () => {
+  assert.deepEqual(
+    buildPublicBuildReceipt({
+      JBH_PUBLIC_BUILD_PROVIDER: 'cloudflare-manual-activation',
+      JBH_PUBLIC_BUILD_SHA: SHA,
+    }),
+    {
+      version: 1,
+      contract: 'jbh-public-build-proof-v1',
+      provider: 'cloudflare-manual-activation',
+      sourceCommitSha: SHA,
+      proofBundle: 'repository-non-browser-build-contracts-passed',
+      publicSafe: true,
+    },
+  );
+});
+
+test('manual build provenance fails closed unless provider and exact SHA are both valid', () => {
+  assert.equal(
+    buildPublicBuildReceipt({
+      JBH_PUBLIC_BUILD_PROVIDER: 'cloudflare-manual-activation',
+      JBH_PUBLIC_BUILD_SHA: 'not-a-sha',
+    }).sourceCommitSha,
+    null,
+  );
+  assert.equal(
+    buildPublicBuildReceipt({
+      JBH_PUBLIC_BUILD_PROVIDER: 'made-up-provider',
+      JBH_PUBLIC_BUILD_SHA: SHA,
+    }).sourceCommitSha,
+    null,
+  );
+});

@@ -85,36 +85,32 @@ try {
   ({ browser, transport: liveBrowserTransport } = await connectJbhProofBrowser(chromium));
   failurePhase = "live-proof";
 
-  const versionPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const versionResponse = await versionPage.goto(`${baseURL}/version`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60_000,
-  });
-  assert(versionResponse, "version route navigation returned no response.");
-  assert(
-    versionResponse.ok(),
-    `version route returned HTTP ${versionResponse.status()}.`,
+  const buildProofPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const buildProofResponse = await buildProofPage.goto(
+    `${baseURL}/.well-known/jbh-build-proof.json`,
+    { waitUntil: "domcontentloaded", timeout: 60_000 },
   );
-  const versionPayload = await parseJsonResponse(versionResponse, "version route");
-  assert(versionPayload.ok === true, "version route did not report ok=true.");
+  assert(buildProofResponse, "public build proof navigation returned no response.");
   assert(
-    versionPayload.sha === expectedHead,
-    `version SHA mismatch: expected ${expectedHead}, received ${versionPayload.sha}.`,
+    buildProofResponse.ok(),
+    `public build proof returned HTTP ${buildProofResponse.status()}.`,
   );
+  const buildProof = await parseJsonResponse(buildProofResponse, "public build proof");
   assert(
-    versionPayload.identitySource === "runtime-binding"
-      || versionPayload.identitySource === "asset-build-proof",
-    `version identity source is not evidence-bound: ${versionPayload.identitySource || "missing"}.`,
+    buildProof.contract === "jbh-public-build-proof-v1",
+    `public build proof contract drifted: ${buildProof.contract || "missing"}.`,
   );
+  assert(buildProof.publicSafe === true, "public build proof is not marked publicSafe=true.");
   assert(
-    versionPayload.evidenceRole === "identity-observation",
-    "version route must label its SHA as identity observation evidence.",
+    buildProof.sourceCommitSha === expectedHead,
+    `public build proof SHA mismatch: expected ${expectedHead}, received ${buildProof.sourceCommitSha || "missing"}.`,
   );
   assert(
-    versionPayload.authority === "none",
-    "version route must not claim authority from an identity observation.",
+    buildProof.provider === "cloudflare-workers-builds"
+      || buildProof.provider === "cloudflare-manual-activation",
+    `public build proof provider is not production-bound: ${buildProof.provider || "missing"}.`,
   );
-  await versionPage.close();
+  await buildProofPage.close();
 
   const knowledgePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const knowledgeResponse = await knowledgePage.goto(
@@ -247,16 +243,19 @@ try {
         expectedHead,
         verifiedAt: new Date().toISOString(),
         origin: expectedOrigin,
-        versionIdentitySource: versionPayload.identitySource,
-        versionEvidenceRole: versionPayload.evidenceRole,
-        versionAuthority: versionPayload.authority,
-        versionTransport: "chromium-navigation",
+        buildProofContract: buildProof.contract,
+        buildProofProvider: buildProof.provider,
+        buildProofSourceCommitSha: buildProof.sourceCommitSha,
+        buildProofPublicSafe: buildProof.publicSafe,
+        identityEvidenceRole: "identity-observation",
+        identityAuthority: "none",
+        identityTransport: "chromium-navigation",
         liveBrowserTransport,
         assertions: [
           "root responds successfully on desktop and mobile",
           "legacy hash entry URLs migrate to canonical browser paths before customer interaction",
           "Cloudflare Worker security headers prove the Worker served the root response",
-          "version route is observed through Chromium navigation, serves application/json for the exact approved main SHA, and labels whether the SHA came from a runtime binding or asset build proof",
+          "public-safe build proof is observed through Chromium navigation and binds the branded deployment to the exact approved main SHA without requiring the protected /version diagnostic route",
           "Meta Business Agent knowledge contract is live and bound to the branded JBH commerce authority and checkout",
           "Meta Business Agent knowledge endpoint returns application/json rather than the SPA fallback",
           "Meta Business Agent keeps shipping-address and payment credential collection out of chat",

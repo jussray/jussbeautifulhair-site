@@ -25,7 +25,7 @@
       "completionRequires": [
         "Cloudflare root DNS proxy readback",
         "exactly one canonical jussbeautifulhair.com Worker route owned by jussbeautifulhair-site",
-        "live /version identity equal to the approved exact SHA",
+        "public /.well-known/jbh-build-proof.json binds the branded deployment to the approved exact SHA",
         "desktop and mobile branded storefront proof",
         "JussPay production-provider readback with Shopify checkout disabled and no payment submitted",
         "retained provider ownership receipt"

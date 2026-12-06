@@ -8,7 +8,7 @@ import { proofHttpObservation } from "./jbh-http-proof-diagnostics.mjs";
 const canonicalOrigin="https://jussbeautifulhair.com";
 const outputDir="artifacts/jusspay-production";
 
-// Three fixed GET navigations only. No checkout, payment, cart, or credential submission.
+// Fixed GET navigations only. No checkout session, payment, cart, or credential submission.
 export async function proveJussPay(page,{origin,expectedHead,observe}){
  assert.equal(origin,canonicalOrigin,"Unexpected storefront origin");
  assert.match(expectedHead,/^[a-f0-9]{40}$/i,"Exact release SHA required");
@@ -20,7 +20,7 @@ export async function proveJussPay(page,{origin,expectedHead,observe}){
   await observe(observation);
   assert.equal(observation.cfChallenge,false,label+": Cloudflare challenge; production proof blocked");
   assert.equal(response.url(),url,label+": unexpected redirect");
-  assert.equal(observation.status,status,label+": unexpected HTTP status");
+  assert.ok([status].flat().includes(observation.status),label+": unexpected HTTP status "+observation.status);
   assert.equal(observation.contentType,"application/json",label+": expected JSON");
   return response;
  }
@@ -38,8 +38,13 @@ export async function proveJussPay(page,{origin,expectedHead,observe}){
   assert.ok(catalog.products.length>0,"Live JussPay requires approved entries");
   assert.ok(catalog.products.every(x=>x.shopifyProductId==="jbh:catalog"&&x.availableForSale===true),"Live catalog has unapproved item");
  }
+ const liveCheckout=await probe("/api/jusspay/live/checkout","live checkout",checkoutReady?200:[404,503]);
+ if(checkoutReady){
+  const readiness=await liveCheckout.json();
+  assert.ok(readiness?.enabled===true&&readiness.mode==="live","live checkout: endpoint did not attest live readiness");
+ }
  await probe("/api/shopify/catalog","legacy-shopify",503);
- return {provider:"jusspay",mode:catalog.mode,checkoutReady,legacyShopifyDisabled:true,scope:"no-payment-readback",sourceCommitSha:identity.sourceCommitSha,url:origin,observed_at:new Date().toISOString()};
+ return {provider:"jusspay",mode:catalog.mode,checkoutReady,liveCheckoutStatus:liveCheckout.status(),legacyShopifyDisabled:true,scope:"no-payment-readback",sourceCommitSha:identity.sourceCommitSha,url:origin,observed_at:new Date().toISOString()};
 }
 async function main(){
  const observations=[];
@@ -54,7 +59,7 @@ async function main(){
    await writeFile(outputDir+"/http-observations.json",JSON.stringify(observations,null,2));
   }});
   await writeFile(outputDir+"/provider.json",JSON.stringify({...receipt,browserTransport:transport},null,2));
-  console.log(receipt.checkoutReady?"JussPay live catalog observed; payment not tested.":"JussPay checkout unavailable; commercial launch remains blocked.");
+  console.log(receipt.checkoutReady?"JussPay live catalog and checkout readiness observed; no session or payment tested.":"JussPay checkout unavailable; commercial launch remains blocked.");
  }catch{
   await writeFile(outputDir+"/failure-manifest.json",JSON.stringify({state:"BLOCKED",expectedHead:process.env.EXPECTED_HEAD_SHA,transport:transport??null,observations},null,2));
   console.error("JussPay production proof blocked; inspect sanitized HTTP observations. No payment submitted.");

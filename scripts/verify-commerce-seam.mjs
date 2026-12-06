@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { verifyJussPayBinding } from "./jusspay-binding-contract.mjs";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const contract = JSON.parse(read(".control-room/commerce-seam.json"));
@@ -50,7 +51,9 @@ requireTruth(active.repoMergeAloneIsActivationProof === false && Array.isArray(a
 requireTruth(active.publicCatalogPath === "/api/commerce/catalog" && active.liveCheckoutPath === "/api/jusspay/live/checkout" && active.sandboxCheckoutPath === "/api/jusspay/sandbox/checkout", "active checkout routes drifted");
 requireTruth(active.receiptReadinessPath === "/internal/jusspay/live/readiness" && active.paidReceiptPath === "/internal/jusspay/live/paid-receipt", "active receipt routes drifted");
 const entry = read("worker/entry.ts");
-const deployConfig = read("wrangler.toml");
 requireTruth(worker.includes(active.publicCatalogPath) && entry.includes(active.liveCheckoutPath) && entry.includes(active.sandboxCheckoutPath), "public JussPay routes missing");
-requireTruth(deployConfig.includes('JBH_COMMERCE_PROVIDER = "jusspay"'), "default deployment must use JussPay");
+for (const [path, expectedService] of Object.entries({"wrangler.toml":"jusspay", "wrangler.frontdoor.toml":"jusspay", "wrangler.sandbox.toml":"jusspay-jbh-sandbox"})) {
+  try { verifyJussPayBinding(read(path), expectedService); }
+  catch (error) { requireTruth(false, path + ": " + error.message); }
+}
 console.log("[commerce-seam] active Stripe/JussPay contract verified; no runtime approval inferred");

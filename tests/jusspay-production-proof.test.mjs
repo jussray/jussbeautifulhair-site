@@ -3,23 +3,24 @@ import test from "node:test";
 import { proveJussPay } from "../scripts/jusspay-production-proof.mjs";
 const origin="https://jussbeautifulhair.com", sha="a".repeat(40);
 const identity={contract:"jbh-public-build-proof-v1",publicSafe:true,sourceCommitSha:sha,provider:"cloudflare-workers-builds"};
-function fixture({catalog={mode:"live",products:[{shopifyProductId:"jbh:catalog",availableForSale:true}]},build=identity,legacyStatus=503,challenge=false,redirect=false}={}){
+function fixture({catalog={mode:"live",products:[{shopifyProductId:"jbh:catalog",availableForSale:true}]},build=identity,legacyStatus=503,challenge=false,redirect=false,checkoutStatus=catalog.mode==="live"?200:404,checkout={enabled:true,mode:"live"},checkoutChallenge=false}={}){
  const paths=[],observations=[];
+ const checkoutPath="/api/jusspay/live/checkout";
  const page={async goto(url){
   paths.push(url);
   const path=new URL(url).pathname;
-  const blocked=challenge&&path==="/api/commerce/catalog";
-  const status=blocked?403:path==="/api/shopify/catalog"?legacyStatus:200;
-  const body=path==="/.well-known/jbh-build-proof.json"?build:path==="/api/commerce/catalog"?catalog:{error:"disabled"};
+  const blocked=(challenge&&path==="/api/commerce/catalog")||(checkoutChallenge&&path===checkoutPath);
+  const status=blocked?403:path==="/api/shopify/catalog"?legacyStatus:path===checkoutPath?checkoutStatus:200;
+  const body=path==="/.well-known/jbh-build-proof.json"?build:path==="/api/commerce/catalog"?catalog:path===checkoutPath?checkout:{error:"disabled"};
   return {status:()=>status,url:()=>redirect&&path==="/api/commerce/catalog"?"https://example.invalid/":url,headers:()=>({"content-type":blocked?"text/html":"application/json",...(blocked?{"cf-mitigated":"challenge"}:{})}),async json(){assert.equal(blocked,false,"challenge body must not be parsed");return body;}};
  }};
  return {paths,observations,run:()=>proveJussPay(page,{origin,expectedHead:sha,observe:async o=>observations.push(o)})};
 }
-test("read-only browser proof binds live catalog and disabled legacy route to exact SHA",async()=>{
+test("read-only browser proof binds live catalog, live checkout health and disabled legacy route to exact SHA",async()=>{
  const f=fixture(), receipt=await f.run();
  assert.equal(receipt.checkoutReady,true);assert.equal(receipt.sourceCommitSha,sha);
  assert.equal(receipt.legacyShopifyDisabled,true);assert.equal(receipt.scope,"no-payment-readback");
- assert.deepEqual(f.paths,["/.well-known/jbh-build-proof.json","/api/commerce/catalog","/api/shopify/catalog"].map(x=>origin+x));
+ assert.deepEqual(f.paths,["/.well-known/jbh-build-proof.json","/api/commerce/catalog","/api/jusspay/live/checkout","/api/shopify/catalog"].map(x=>origin+x));
 });
 test("unavailable provider remains a blocked commercial launch without sellable items",async()=>{
  const f=fixture({catalog:{mode:"jusspay_unavailable",products:[]}});
@@ -33,4 +34,16 @@ test("wrong SHA, redirect, legacy availability and unapproved item fail closed",
  for(const options of [{build:{...identity,sourceCommitSha:"b".repeat(40)}},{redirect:true},{legacyStatus:200},{catalog:{mode:"live",products:[{shopifyProductId:"other",availableForSale:true}]}},{catalog:{mode:"jusspay_unavailable",products:[{}]}}]){
   await assert.rejects(fixture(options).run());
  }
+});
+
+test("a live catalog alone cannot prove checkout readiness",async()=>{
+ for(const options of [{checkoutStatus:404},{checkoutStatus:503},{checkout:{enabled:false,mode:"live"}},{checkout:{enabled:true,mode:"sandbox"}},{checkoutChallenge:true}]){
+  const f=fixture(options);
+  await assert.rejects(f.run(),/live checkout/i);
+  assert.equal(f.observations.at(-1).label,"live checkout");
+ }
+});
+test("inconsistent catalog and live checkout readiness does not pass",async()=>{
+ const f=fixture({catalog:{mode:"jusspay_unavailable",products:[]},checkoutStatus:200});
+ await assert.rejects(f.run(),/live checkout/i);
 });

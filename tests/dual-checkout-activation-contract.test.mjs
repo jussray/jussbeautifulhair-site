@@ -49,3 +49,17 @@ test("JussPay readback is independently exact-head bound and reports disabled ch
   assert.match(readback, /const checkoutReady\s*=\s*catalog\.mode\s*===\s*"live"/);
   assert.match(readback, /commercial launch remains blocked/);
 });
+
+test("the shared JussPay service is required across storefront deploy lanes", async () => {
+  const { verifyJussPayBinding } = await import("../scripts/jusspay-binding-contract.mjs");
+  const sandbox = readFileSync(new URL("../wrangler.sandbox.toml", import.meta.url), "utf8");
+  for (const [source, target] of [[config, "jusspay"], [frontdoor, "jusspay"], [sandbox, "jusspay-jbh-sandbox"]]) {
+    assert.doesNotThrow(() => verifyJussPayBinding(source, target));
+    assert.throws(() => verifyJussPayBinding(source.replace('binding = "JBH_JUSSPAY"', '# binding = "JBH_JUSSPAY"'), target), /service binding/i);
+    assert.throws(() => verifyJussPayBinding(source.replace('service = "' + target + '"', 'service = "unrelated-worker"'), target), /service binding/i);
+    assert.throws(() => verifyJussPayBinding(source + '\n[[services]]\nbinding = "JBH_JUSSPAY"\nservice = "' + target + '"\n', target), /service binding/i);
+    assert.throws(() => verifyJussPayBinding(source.replace('JBH_COMMERCE_PROVIDER = "jusspay"', 'JBH_COMMERCE_PROVIDER = "shopify"'), target), /provider/i);
+    assert.throws(() => verifyJussPayBinding(source.replace('ENABLE_LEGACY_STRIPE_CHECKOUT = "false"', 'ENABLE_LEGACY_STRIPE_CHECKOUT = "true"'), target), /legacy/i);
+    assert.throws(() => verifyJussPayBinding(source.replace('service = "' + target + '"', 'service = "' + target + '"\nenvironment = "preview"'), target), /service binding/i);
+  }
+});

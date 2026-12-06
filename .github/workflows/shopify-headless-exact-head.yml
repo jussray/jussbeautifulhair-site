@@ -27,6 +27,8 @@ on:
       - "scripts/frontdoor-live-playwright.mjs"
       - "scripts/shopify-production-playwright.mjs"
       - "scripts/jbh-live-browser.mjs"
+      - "scripts/jbh-http-proof-diagnostics.mjs"
+      - "tests/jbh-http-proof-diagnostics.test.mjs"
       - "scripts/jbh-browser-preflight.mjs"
       - "tests/jbh-live-browser.test.mjs"
       - "tests/jbh-browser-preflight.test.mjs"
@@ -349,14 +351,23 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {mkdir,writeFile} from 'node:fs/promises';
+          import {proofHttpObservation} from './scripts/jbh-http-proof-diagnostics.mjs';
+          const observations = [];
+          await mkdir('artifacts/jusspay-production',{recursive:true});
+          async function probe(url, options, label) {
+            const response = await fetch(url, options);
+            observations.push(proofHttpObservation(response,label));
+            await writeFile('artifacts/jusspay-production/http-observations.json',JSON.stringify(observations,null,2));
+            return response;
+          }
           const origin = new URL(process.env.LIVE_STOREFRONT_URL).origin;
-          const proof = await fetch(origin + '/.well-known/jbh-build-proof.json',{headers:{accept:'application/json'},cache:'no-store'});
+          const proof = await probe(origin + '/.well-known/jbh-build-proof.json',{headers:{accept:'application/json'},cache:'no-store'},'build-proof');
           assert.equal(proof.status,200,'Exact deployed identity must be readable');
           const identity = await proof.json();
           assert.equal(identity.contract,'jbh-public-build-proof-v1');
           assert.equal(identity.publicSafe,true);
           assert.equal(identity.sourceCommitSha,process.env.EXPECTED_HEAD_SHA,'JussPay readback must match the exact deployed SHA');
-          const response = await fetch(origin + '/api/commerce/catalog',{headers:{accept:'application/json'},cache:'no-store'});
+          const response = await probe(origin + '/api/commerce/catalog',{headers:{accept:'application/json'},cache:'no-store'},'jusspay-catalog');
           assert.equal(response.status,200,'JussPay catalog discovery must return HTTP 200');
           const catalog = await response.json();
           assert.ok(['live','jusspay_unavailable'].includes(catalog.mode),'Public commerce authority is not JussPay');
@@ -367,7 +378,7 @@ jobs:
             assert.ok(catalog.products.length>0,'Live JussPay requires approved catalog entries');
             assert.ok(catalog.products.every(x=>x.shopifyProductId==='jbh:catalog'&&x.availableForSale===true),'Live catalog has unapproved product');
           }
-          const legacy = await fetch(origin + '/api/shopify/catalog',{cache:'no-store'});
+          const legacy = await probe(origin + '/api/shopify/catalog',{cache:'no-store'},'legacy-shopify');
           assert.equal(legacy.status,503,'Shopify route must be disabled in JussPay-only production');
           await mkdir('artifacts/jusspay-production',{recursive:true});
           const checkoutReady = catalog.mode === 'live';

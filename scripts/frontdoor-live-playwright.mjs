@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { connectJbhProofBrowser } from "./jbh-live-browser.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { proofHttpObservation } from "./jbh-http-proof-diagnostics.mjs";
 
 const baseURL = process.env.LIVE_STOREFRONT_URL || "https://jussbeautifulhair.com";
 const expectedHead = process.env.EXPECTED_HEAD_SHA || process.env.RELEASE_SHA || "unverified";
@@ -28,7 +29,9 @@ async function parseJsonResponse(response, label) {
 
 function assertStorefrontResponse(response, label) {
   assert(response, `${label}: navigation returned no main response.`);
-  assert(response.ok(), `${label}: storefront returned HTTP ${response.status()}.`);
+  const observation = proofHttpObservation(response, label);
+  httpObservations.push(observation);
+  assert(response.ok(), `${label}: storefront returned HTTP ${response.status()}; ${JSON.stringify(observation)}`);
   const headers = response.headers();
   assert(
     headers["x-frame-options"]?.toUpperCase() === "DENY",
@@ -72,6 +75,7 @@ let failurePhase = "browser-acquisition";
 const consoleErrors = [];
 const forbiddenRuntimeRequests = [];
 const results = [];
+const httpObservations = [];
 
 function watchForbiddenRuntimeRequests(page, label) {
   page.on("request", (request) => {
@@ -283,6 +287,7 @@ try {
         origin: expectedOrigin,
         status: "failed",
         phase: failurePhase,
+        httpObservations,
         liveBrowserTransport: liveBrowserTransport ?? null,
         error: {
           name: error?.name || "Error",

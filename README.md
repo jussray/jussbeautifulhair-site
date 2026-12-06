@@ -56,11 +56,11 @@ The retained Shopify recovery path has historical source and browser proof. The 
 
 ## Cloudflare production-only configuration
 
-The default `wrangler.toml` is deliberately route-free and sets:
+The default `wrangler.toml` is deliberately routed and sets:
 
 ```toml
-workers_dev = false
-preview_urls = false
+workers_dev = true
+preview_urls = true
 ```
 
 The separately gated `wrangler.frontdoor.toml` contains the approved production Worker Route:

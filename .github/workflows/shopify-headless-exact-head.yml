@@ -28,6 +28,8 @@ on:
       - "scripts/shopify-production-playwright.mjs"
       - "scripts/jbh-live-browser.mjs"
       - "scripts/jbh-http-proof-diagnostics.mjs"
+      - "scripts/jusspay-production-proof.mjs"
+      - "tests/jusspay-production-proof.test.mjs"
       - "tests/jbh-http-proof-diagnostics.test.mjs"
       - "scripts/jbh-browser-preflight.mjs"
       - "tests/jbh-live-browser.test.mjs"
@@ -143,7 +145,7 @@ jobs:
         run: npm run check
 
       - name: Verify Shopify checkout and production-witness contracts
-        run: node --test tests/shopify-headless-contract.test.mjs tests/shopify-physical-contract.test.mjs tests/checkout-redirect-contract.test.mjs tests/frontdoor-activation-contract.test.mjs tests/runtime-build-proof-version-contract.test.mjs tests/jbh-live-browser.test.mjs tests/jbh-browser-preflight.test.mjs tests/newsletter-ingress-contract.test.mjs tests/contact-recovery-contract.test.mjs
+        run: node --test tests/shopify-headless-contract.test.mjs tests/shopify-physical-contract.test.mjs tests/checkout-redirect-contract.test.mjs tests/frontdoor-activation-contract.test.mjs tests/runtime-build-proof-version-contract.test.mjs tests/jbh-live-browser.test.mjs tests/jbh-browser-preflight.test.mjs tests/newsletter-ingress-contract.test.mjs tests/contact-recovery-contract.test.mjs tests/jusspay-production-proof.test.mjs
 
       - name: Build production storefront
         run: npm run build
@@ -347,44 +349,18 @@ jobs:
         if: always() && steps.exact_worker_build.outcome == 'success' && needs.verify.outputs.commerce_provider == 'jusspay'
         env:
           LIVE_STOREFRONT_URL: ${{ env.LIVE_STOREFRONT_URL }}
+          JBH_PROOF_BROWSER_MODE: cloudflare-cdp
+          CLOUDFLARE_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import {mkdir,writeFile} from 'node:fs/promises';
-          import {proofHttpObservation} from './scripts/jbh-http-proof-diagnostics.mjs';
-          const observations = [];
-          await mkdir('artifacts/jusspay-production',{recursive:true});
-          async function probe(url, options, label) {
-            const response = await fetch(url, options);
-            observations.push(proofHttpObservation(response,label));
-            await writeFile('artifacts/jusspay-production/http-observations.json',JSON.stringify(observations,null,2));
-            return response;
-          }
-          const origin = new URL(process.env.LIVE_STOREFRONT_URL).origin;
-          const proof = await probe(origin + '/.well-known/jbh-build-proof.json',{headers:{accept:'application/json'},cache:'no-store'},'build-proof');
-          assert.equal(proof.status,200,'Exact deployed identity must be readable');
-          const identity = await proof.json();
-          assert.equal(identity.contract,'jbh-public-build-proof-v1');
-          assert.equal(identity.publicSafe,true);
-          assert.equal(identity.sourceCommitSha,process.env.EXPECTED_HEAD_SHA,'JussPay readback must match the exact deployed SHA');
-          const response = await probe(origin + '/api/commerce/catalog',{headers:{accept:'application/json'},cache:'no-store'},'jusspay-catalog');
-          assert.equal(response.status,200,'JussPay catalog discovery must return HTTP 200');
-          const catalog = await response.json();
-          assert.ok(['live','jusspay_unavailable'].includes(catalog.mode),'Public commerce authority is not JussPay');
-          assert.ok(Array.isArray(catalog.products),'Catalog response must be an array');
-          if(catalog.mode==='jusspay_unavailable') {
-            assert.equal(catalog.products.length,0,'Unready JussPay must not advertise items');
-          } else {
-            assert.ok(catalog.products.length>0,'Live JussPay requires approved catalog entries');
-            assert.ok(catalog.products.every(x=>x.shopifyProductId==='jbh:catalog'&&x.availableForSale===true),'Live catalog has unapproved product');
-          }
-          const legacy = await probe(origin + '/api/shopify/catalog',{cache:'no-store'},'legacy-shopify');
-          assert.equal(legacy.status,503,'Shopify route must be disabled in JussPay-only production');
-          await mkdir('artifacts/jusspay-production',{recursive:true});
-          const checkoutReady = catalog.mode === 'live';
-          await writeFile('artifacts/jusspay-production/provider.json',JSON.stringify({provider:'jusspay',mode:catalog.mode,checkoutReady,legacyShopifyDisabled:true,scope:'no-payment-readback',sourceCommitSha:identity.sourceCommitSha,url:origin,observed_at:new Date().toISOString()},null,2));
-          console.log(checkoutReady ? 'JussPay live catalog observed; payment not tested.' : 'JussPay selected but checkout is unavailable; commercial launch remains blocked.');
-          NODE
+          set -euo pipefail
+          if [ -n "${CLOUDFLARE_BROWSER_RUN_TOKEN}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            node scripts/jusspay-production-proof.mjs
+          else
+            JBH_PROOF_BROWSER_MODE=local node scripts/jusspay-production-proof.mjs
+          fi
+
       - name: Write canonical production receipt
         if: github.event_name == 'push' && success()
         shell: bash

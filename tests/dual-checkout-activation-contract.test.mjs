@@ -42,7 +42,10 @@ test("Unresolved checkout does not present Shopify as the default or submit paym
 test("JussPay readback is independently exact-head bound and reports disabled checkout", () => {
   const workflow = readFileSync(new URL("../.github/workflows/shopify-headless-exact-head.yml", import.meta.url), "utf8");
   assert.match(workflow, /steps\.exact_worker_build\.outcome == 'success'/);
-  assert.match(workflow, /identity\.sourceCommitSha,process\.env\.EXPECTED_HEAD_SHA/);
-  assert.match(workflow, /const checkoutReady = catalog\.mode === 'live'/);
-  assert.match(workflow, /commercial launch remains blocked/);
+  const readback = readFileSync(new URL("../scripts/jusspay-production-proof.mjs", import.meta.url), "utf8");
+  assert.match(workflow, /node scripts\/jusspay-production-proof\.mjs/);
+  assert.match(readback, /expectedHead:\s*process\.env\.EXPECTED_HEAD_SHA/);
+  assert.match(readback, /assert\.equal\(identity\.sourceCommitSha,\s*expectedHead[,)]/);
+  assert.match(readback, /const checkoutReady\s*=\s*catalog\.mode\s*===\s*"live"/);
+  assert.match(readback, /commercial launch remains blocked/);
 });

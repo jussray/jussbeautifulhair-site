@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
 
@@ -62,7 +63,10 @@ test("front-door carrier remains readback-first, exact-head, browser-proved, and
   assert.match(frontdoorWorkflow, /test \"\$EXPECTED_HEAD_SHA\" = \"\$actual\"/);
   assert.match(frontdoorWorkflow, /node scripts\/frontdoor-live-playwright\.mjs/);
   assert.match(frontdoorWorkflow, /Prove JussPay production provider without issuing payment/);
-  assert.ok(frontdoorWorkflow.includes("legacyShopifyDisabled:true"));
+  assert.match(frontdoorWorkflow, /node scripts\/jusspay-production-proof\.mjs/);
+  const readback = readFileSync(new URL("../scripts/jusspay-production-proof.mjs", import.meta.url), "utf8");
+  assert.match(readback, /await probe\("\/api\/shopify\/catalog",\s*"legacy-shopify",\s*503\)/);
+  assert.match(readback, /legacyShopifyDisabled:\s*true/);
   assert.ok(!frontdoorWorkflow.includes("node scripts/shopify-production-playwright.mjs"));
   assert.ok(providerGates.gates.find((gate) => gate.id === "branded-frontdoor-provider-activation")?.completionRequires?.some((item) => item.includes("JussPay production-provider readback")));
   assert.match(frontdoorWorkflow, /Remove newly-created route if post-activation proof fails/);

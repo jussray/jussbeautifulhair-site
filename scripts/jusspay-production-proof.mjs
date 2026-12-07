@@ -46,6 +46,24 @@ export async function proveJussPay(page,{origin,expectedHead,observe}){
  await probe("/api/shopify/catalog","legacy-shopify",503);
  return {provider:"jusspay",mode:catalog.mode,checkoutReady,liveCheckoutStatus:liveCheckout.status(),legacyShopifyDisabled:true,scope:"no-payment-readback",sourceCommitSha:identity.sourceCommitSha,url:origin,observed_at:new Date().toISOString()};
 }
+// An exact-run storefront observation is not a payment or fulfillment receipt.
+export function commerceObservationForReceipt(proof,{expectedHead,runId,runAttempt}){
+ const validIdentity=/^[a-f0-9]{40}$/.test(expectedHead)&&/^\d+$/.test(runId)&&/^\d+$/.test(runAttempt)&&
+  proof?.provider==="jusspay"&&proof.scope==="no-payment-readback"&&proof.url===canonicalOrigin&&
+  proof.sourceCommitSha===expectedHead&&proof.workflowRunId===runId&&proof.workflowRunAttempt===runAttempt&&
+  proof.legacyShopifyDisabled===true;
+ const live=proof?.mode==="live"&&proof.checkoutReady===true&&proof.liveCheckoutStatus===200;
+ const blocked=proof?.mode==="jusspay_unavailable"&&proof.checkoutReady===false&&[404,503].includes(proof.liveCheckoutStatus);
+ assert.ok(validIdentity&&(live||blocked),"Invalid exact-run JussPay observation for production receipt");
+ return {
+  provider:"jusspay",
+  checkout_readiness:live?"observed":"blocked",
+  payment_proof:"unverified",
+  fulfillment_proof:"unverified",
+  commercial_launch:"not_verified",
+ };
+}
+
 async function main(){
  const observations=[];
  await mkdir(outputDir,{recursive:true});
@@ -58,7 +76,7 @@ async function main(){
    observations.push(observation);
    await writeFile(outputDir+"/http-observations.json",JSON.stringify(observations,null,2));
   }});
-  await writeFile(outputDir+"/provider.json",JSON.stringify({...receipt,browserTransport:transport},null,2));
+  await writeFile(outputDir+"/provider.json",JSON.stringify({...receipt,browserTransport:transport,workflowRunId:process.env.GITHUB_RUN_ID,workflowRunAttempt:process.env.GITHUB_RUN_ATTEMPT},null,2));
   console.log(receipt.checkoutReady?"JussPay live catalog and checkout readiness observed; no session or payment tested.":"JussPay checkout unavailable; commercial launch remains blocked.");
  }catch{
   await writeFile(outputDir+"/failure-manifest.json",JSON.stringify({state:"BLOCKED",expectedHead:process.env.EXPECTED_HEAD_SHA,transport:transport??null,observations},null,2));

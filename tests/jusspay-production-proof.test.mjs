@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { proveJussPay } from "../scripts/jusspay-production-proof.mjs";
+import { commerceObservationForReceipt, proveJussPay } from "../scripts/jusspay-production-proof.mjs";
 const origin="https://jussbeautifulhair.com", sha="a".repeat(40);
 const identity={contract:"jbh-public-build-proof-v1",publicSafe:true,sourceCommitSha:sha,provider:"cloudflare-workers-builds"};
 function fixture({catalog={mode:"live",products:[{shopifyProductId:"jbh:catalog",availableForSale:true}]},build=identity,legacyStatus=503,challenge=false,redirect=false,checkoutStatus=catalog.mode==="live"?200:404,checkout={enabled:true,mode:"live"},checkoutChallenge=false}={}){
@@ -46,4 +46,20 @@ test("a live catalog alone cannot prove checkout readiness",async()=>{
 test("inconsistent catalog and live checkout readiness does not pass",async()=>{
  const f=fixture({catalog:{mode:"jusspay_unavailable",products:[]},checkoutStatus:200});
  await assert.rejects(f.run(),/live checkout/i);
+});
+
+test("canonical receipt never upgrades no-payment observations to commercial launch evidence",async()=>{
+ const target={expectedHead:sha,runId:"123",runAttempt:"2"};
+ const stamp=proof=>({...proof,workflowRunId:"123",workflowRunAttempt:"2",extraPrivateField:"ignored"});
+ const blocked=stamp(await fixture({catalog:{mode:"jusspay_unavailable",products:[]}}).run());
+ const ready=stamp(await fixture().run());
+ assert.deepEqual(commerceObservationForReceipt(blocked,target),{
+  provider:"jusspay",checkout_readiness:"blocked",payment_proof:"unverified",fulfillment_proof:"unverified",commercial_launch:"not_verified",
+ });
+ assert.deepEqual(commerceObservationForReceipt(ready,target),{
+  provider:"jusspay",checkout_readiness:"observed",payment_proof:"unverified",fulfillment_proof:"unverified",commercial_launch:"not_verified",
+ });
+ for(const invalid of [null,{...ready,sourceCommitSha:"b".repeat(40)},{...ready,workflowRunAttempt:"1"},{...blocked,checkoutReady:true},{...ready,checkoutReady:"true"},{...ready,liveCheckoutStatus:503},{...ready,scope:"payment"}]){
+  assert.throws(()=>commerceObservationForReceipt(invalid,target),/receipt/i);
+ }
 });

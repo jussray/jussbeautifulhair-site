@@ -372,6 +372,7 @@ jobs:
           node --input-type=module <<'NODE'
           import {createHash} from 'node:crypto';
           import {mkdir, readFile, writeFile} from 'node:fs/promises';
+          import {commerceObservationForReceipt} from './scripts/jusspay-production-proof.mjs';
 
           const sha = process.env.EXPECTED_HEAD_SHA || '';
           if (!/^[0-9a-f]{40}$/i.test(sha)) throw new Error('Expected a full 40-character release SHA.');
@@ -387,6 +388,17 @@ jobs:
             .update(await readFile('package-lock.json'))
             .digest('hex');
           const runUrl = `https://github.com/${repo}/actions/runs/${runId}`;
+          const commerce = commerceProvider === 'jusspay'
+            ? commerceObservationForReceipt(JSON.parse(await readFile('artifacts/jusspay-production/provider.json', 'utf8')), {
+                expectedHead: sha, runId, runAttempt,
+              })
+            : {
+                provider: 'shopify',
+                checkout_readiness: 'no_payment_path_observed',
+                payment_proof: 'unverified',
+                fulfillment_proof: 'unverified',
+                commercial_launch: 'not_verified',
+              };
           const receipt = {
             schema: 'juss/jbh-production-evidence-receipt@v2',
             id: `JBH-PRODUCTION-${sha.slice(0, 12).toUpperCase()}`,
@@ -396,6 +408,7 @@ jobs:
             authority: 'none',
             self_authorizing: false,
             evidence_role: 'observation',
+            commerce,
             observed_at: new Date().toISOString(),
             identity: {
               source: {

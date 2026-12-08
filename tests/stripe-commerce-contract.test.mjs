@@ -128,7 +128,7 @@ test("First-party checkout uses JussPay's order ledger, never direct legacy Stri
  assert.match(checkout,/readiness\.mode !== paymentMode/);
  assert.match(worker,/readiness\.mode !== expectedMode/);
  assert.match(checkout,/const paymentMode = result\.mode === "live" \? "live" : "sandbox"/);
- assert.match(checkout,/requestId: checkoutAttempt\.current\.requestId/);
+ assert.match(checkout,/requestId: checkoutAttempt\.current!?\.requestId/);
  assert.match(checkout,/merchandiseId: item\.variantId/);
  assert.doesNotMatch(checkout,/stripeCart \? "\/api\/checkout"/);
  assert.match(checkout,/mixedCart/);

@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/catalog";
 import { observeFunnel } from "@/lib/funnel";
 import { assertApprovedShopifyCheckoutRedirect } from "@/lib/shopifyCatalog";
 import { assertApprovedCheckoutRedirect } from "@/lib/checkoutRedirect.mjs";
+import { recoverCheckoutAttempt, type CheckoutAttempt } from "@/lib/checkoutAttempt.mjs";
 
 export default function Checkout() {
   const { items, subtotal } = useCart();
@@ -23,7 +24,7 @@ export default function Checkout() {
     /^jbh:[a-z0-9][a-z0-9-]{0,99}:[0-9]+$/.test(item.variantId));
   const mixedCart = items.some((item) => item.variantId.startsWith("jbh:")) && !stripeCart;
   const jussPayMode = (checkoutMode === "live" || checkoutMode === "sandbox") && !stripeCart;
-  const checkoutAttempt = useRef<{ cart: string; requestId: string } | null>(null);
+  const checkoutAttempt = useRef<CheckoutAttempt | null>(null);
   const submittingRef = useRef(false);
   // Approval belongs to the exact cart and retry check, not merely a mode.
   const cartKey = JSON.stringify([checkoutRetry, items.map((item) =>
@@ -160,9 +161,13 @@ export default function Checkout() {
     setError(null);
 
     try {
-      const cartFingerprint = JSON.stringify([checkoutMode, items.map((item) => [item.variantId, item.qty])]);
-      if (!checkoutAttempt.current || checkoutAttempt.current.cart !== cartFingerprint) {
-        checkoutAttempt.current = { cart: cartFingerprint, requestId: crypto.randomUUID() };
+      // Reuse a JussPay request ID if the response was lost and the shopper retries.
+      // Shopify is a separate lane and never reads or receives this identifier.
+      if (jussPayMode || stripeCart) {
+        const cartFingerprint = JSON.stringify([checkoutMode, items.map((item) => [item.variantId, item.qty])]);
+        let storage: Storage | undefined;
+        try { storage = window.sessionStorage; } catch { /* Retain in-memory retry only. */ }
+        checkoutAttempt.current = await recoverCheckoutAttempt(cartFingerprint, checkoutAttempt.current, { storage });
       }
       const checkoutPath =
         stripeCart ? (checkoutMode === "live" ? "/api/jusspay/live/checkout" : "/api/jusspay/sandbox/checkout") : checkoutMode === "live"
@@ -175,7 +180,7 @@ export default function Checkout() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...((jussPayMode || stripeCart) ?
-            { requestId: checkoutAttempt.current.requestId, shipping: "standard" } : {}),
+            { requestId: checkoutAttempt.current!.requestId, shipping: "standard" } : {}),
           lines: items.map((item) => ({
             merchandiseId: item.variantId,
             quantity: item.qty,

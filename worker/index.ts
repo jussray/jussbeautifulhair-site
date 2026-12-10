@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { z } from "zod";
 import { getProduct, PRODUCTS } from "../shared/catalog";
 import { getStripeCommerceState } from "./stripeCommerce.mjs";
+import { commerceCatalogResponse } from "./commerceCatalogResponse.mjs";
 import { handleJussPaySandbox } from "./jusspaySandbox.mjs";
 
 interface AssetBinding {
@@ -876,7 +877,7 @@ export default {
       // silently redirect browsing or checkout back to a frozen Shopify store.
       const unavailableMode = env.JBH_COMMERCE_PROVIDER === "shopify"
         ? "shopify" : "jusspay_unavailable";
-      if (!commerce) return json({ mode: unavailableMode, products: [] });
+      if (!commerce) return json(commerceCatalogResponse(null, unavailableMode, false));
       // Do not expose purchasable products unless the matching JussPay mode
       // independently proves catalog, merchant, webhook, and ledger readiness.
       const expectedMode = commerce.mode === "live" ? "live" : "sandbox";
@@ -884,9 +885,9 @@ export default {
         new Request(new URL(`/api/jusspay/${expectedMode}/checkout`, request.url)), env, commerce);
       const readiness = await health.json().catch(() => null);
       if (!health.ok || readiness?.enabled !== true || readiness.mode !== expectedMode) {
-        return json({ mode: unavailableMode, products: [] });
+        return json(commerceCatalogResponse(commerce, unavailableMode, false));
       }
-      return json({ mode: commerce.mode, products: commerce.catalog });
+      return json(commerceCatalogResponse(commerce, unavailableMode, true));
     }
 
     if (url.pathname === "/api/shopify/catalog") {

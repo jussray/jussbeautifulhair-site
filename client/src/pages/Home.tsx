@@ -137,11 +137,15 @@ export default function Home() {
 
   return (
     <Layout>
-      <section className="relative bg-primary">
+      <section className="relative bg-primary overflow-hidden">
         <img
           src="/jbh_homepage_hero.jpg"
           alt="Premium hair. Lawless energy."
-          className="w-full h-auto block"
+          className="jbh-hero-breathe w-full h-auto block"
+        />
+        <div
+          aria-hidden="true"
+          className="jbh-hero-shimmer pointer-events-none absolute inset-x-0 top-0 aspect-[16/9]"
         />
         <div className="hidden md:block absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-primary/70 to-transparent pointer-events-none" />
         <div className="hidden md:flex absolute left-8 bottom-8 lg:left-16 lg:bottom-12 gap-3 z-10">

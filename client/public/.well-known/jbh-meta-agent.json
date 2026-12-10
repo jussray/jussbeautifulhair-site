@@ -9,7 +9,8 @@
     "authority": "JBH commerce authority served through the Cloudflare Worker. Live offers are exposed only when JussPay and fulfillment authority are ready.",
     "offerRule": "Offer only products returned by this endpoint. If products is empty or mode is jusspay_unavailable, do not claim live availability or checkout readiness.",
     "priceRule": "Quote only the retail price returned for an approved live product. Never reuse a stale price from chat or a spreadsheet.",
-    "availabilityRule": "Treat this endpoint and checkout as the live authority. Never invent stock, scarcity, supplier readiness, or delivery timing."
+    "availabilityRule": "Treat this endpoint and checkout as the live authority. Never invent stock, scarcity, supplier readiness, or delivery timing.",
+    "displayRule": "If present, displayProducts is approved configuration for browsing only, not live offers. Never quote prices, stock, shipping dates, or checkout readiness from displayProducts. Treat checkoutStatus=unavailable as a service issue, not proof of zero inventory."
   },
   "currentBundleTextures": [
     "Body Wave",
@@ -54,5 +55,5 @@
     "disclose internal costs, private sourcing details, credentials, or private project data"
   ],
   "fallback": "If the live commerce endpoint returns no approved products or mode=jusspay_unavailable, help the customer choose hair and collect only non-sensitive preference/contact details, but do not quote live availability or promise checkout. Escalate the sale to the owner.",
-  "updated": "2026-11-21"
+  "updated": "2026-12-09"
 }

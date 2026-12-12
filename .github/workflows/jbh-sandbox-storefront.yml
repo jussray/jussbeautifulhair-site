@@ -1,0 +1,83 @@
+name: JBH isolated sandbox storefront
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/jbh-sandbox-storefront.yml'
+      - 'scripts/verify-jbh-sandbox-target.py'
+      - 'tests/test_jbh_sandbox_target.py'
+      - 'wrangler.sandbox.toml'
+  workflow_dispatch:
+    inputs:
+      expected_head_sha:
+        description: Exact reviewed main SHA for the isolated storefront
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_VERSION: '4.114.0'
+
+jobs:
+  contract:
+    name: Verify storefront sandbox target without credentials
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: python3 scripts/verify-jbh-sandbox-target.py
+      - run: python3 -m unittest discover -s tests -p test_jbh_sandbox_target.py
+
+  deploy-sandbox:
+    name: Deploy isolated storefront with checkout disabled
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: contract
+    runs-on: ubuntu-latest
+    environment: JBH Sandbox
+    timeout-minutes: 20
+    concurrency:
+      group: jbh-isolated-sandbox-storefront
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify reviewed main and sandbox commissioning switch
+        env:
+          REVIEWED_SHA: ${{ inputs.expected_head_sha }}
+          SANDBOX_ENABLED: ${{ vars.JBH_SANDBOX_DEPLOY_ENABLED }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$SANDBOX_ENABLED" = enabled
+          python3 scripts/verify-jbh-sandbox-target.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Test checkout boundaries and dry-run the sandbox bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/jbh-sandbox-config-contract.test.mjs tests/jusspay-sandbox.test.mjs
+          npx --yes wrangler@"$WRANGLER_VERSION" deploy --config wrangler.sandbox.toml --var "RELEASE_SHA:$GITHUB_SHA" --dry-run --outdir .wrangler/jbh-sandbox-dry-run
+      - name: Deploy the exact reviewed sandbox only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.JBH_SANDBOX_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.JBH_SANDBOX_CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          python3 scripts/verify-jbh-sandbox-target.py
+          npx --yes wrangler@"$WRANGLER_VERSION" deploy --config wrangler.sandbox.toml --var "RELEASE_SHA:$GITHUB_SHA"

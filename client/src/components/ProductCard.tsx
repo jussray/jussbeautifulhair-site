@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
     <Link
       href={`/product/${product.id}`}
       data-testid={`card-product-${product.id}`}
-      className="group block card-lift rounded-lg overflow-hidden bg-card border border-card-border"
+      className="group block card-lift jbh-glass jbh-scroll-reveal rounded-lg overflow-hidden border"
     >
       <div className="relative aspect-square overflow-hidden bg-muted">
         {product.image ? (

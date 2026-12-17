@@ -12,7 +12,7 @@ export function DisplayProductCard({ product }: { product: DisplayOnlyProduct })
   return (
     <article
       data-testid={`card-display-${product.id}`}
-      className="block rounded-lg overflow-hidden bg-card border border-card-border"
+      className="block card-lift jbh-glass jbh-scroll-reveal rounded-lg overflow-hidden border"
     >
       <div className="relative aspect-square overflow-hidden bg-muted">
         {product.image ? (

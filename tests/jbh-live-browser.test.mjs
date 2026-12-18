@@ -54,3 +54,47 @@ test("Cloudflare CDP proof connects remotely and preserves viewport without expo
   await output.browser.close();
   assert.equal(closed, true);
 });
+
+test("Cloudflare acquisition failure retries once with local Chromium and names the fallback", async () => {
+  const browser = {close: async () => {}};
+  let launches = 0;
+  const fakeChromium = {
+    launch: async (options) => {
+      launches += 1;
+      assert.equal(options.headless, true);
+      return browser;
+    },
+    connectOverCDP: async () => { throw new Error("fixture acquisition rejection"); },
+  };
+  const token = "fixture-token-not-real";
+  const result = await connectJbhProofBrowser(fakeChromium, {
+    JBH_PROOF_BROWSER_MODE: "cloudflare-cdp",
+    CLOUDFLARE_ACCOUNT_ID: "b".repeat(32),
+    CLOUDFLARE_BROWSER_RUN_TOKEN: token,
+  });
+  assert.equal(launches, 1);
+  assert.equal(result.browser, browser);
+  assert.equal(result.transport, "local-chromium-fallback");
+  assert.equal(result.fallbackFrom, "cloudflare-cdp");
+  assert.equal(result.fallbackReason, "browser-acquisition");
+  assert.ok(!JSON.stringify(result).includes(token));
+});
+
+test("Cloudflare session without a default context also falls back locally", async () => {
+  const browser = {close: async () => {}};
+  let remoteClosed = false;
+  const fakeChromium = {
+    launch: async () => browser,
+    connectOverCDP: async () => ({
+      contexts: () => [],
+      close: async () => { remoteClosed = true; },
+    }),
+  };
+  const result = await connectJbhProofBrowser(fakeChromium, {
+    JBH_PROOF_BROWSER_MODE: "cloudflare-cdp",
+    CLOUDFLARE_ACCOUNT_ID: "b".repeat(32),
+    CLOUDFLARE_BROWSER_RUN_TOKEN: "fixture-token-not-real",
+  });
+  assert.equal(remoteClosed, true);
+  assert.equal(result.transport, "local-chromium-fallback");
+});

@@ -15,25 +15,40 @@ export async function connectJbhProofBrowser(chromium, env = process.env) {
     throw new Error("Cloudflare Browser Run proof requires an authorized account ID and API token.");
   }
   const endpoint = `wss://api.cloudflare.com/client/v4/accounts/${accountId}/browser-run/devtools/browser?keep_alive=600000`;
-  // Credentials are confined to the CDP upgrade headers and never placed in a URL or artifact.
-  const connected = await chromium.connectOverCDP(endpoint, {
-    headers: { Authorization: `Bearer ${token}` },
-    timeout: 30_000,
-  });
-  const context = connected.contexts()[0];
-  if (!context) {
-    await connected.close();
-    throw new Error("Cloudflare Browser Run returned no default browser context.");
-  }
-  return {
-    transport: "cloudflare-cdp",
-    browser: {
-      async newPage(options = {}) {
-        const page = await context.newPage();
-        if (options.viewport) await page.setViewportSize(options.viewport);
-        return page;
+  let connected;
+  try {
+    // Credentials are confined to the CDP upgrade headers and never placed in a URL or artifact.
+    connected = await chromium.connectOverCDP(endpoint, {
+      headers: { Authorization: `Bearer ${token}` },
+      timeout: 30_000,
+    });
+    const context = connected.contexts()[0];
+    if (!context) {
+      throw new Error("Cloudflare Browser Run returned no default browser context.");
+    }
+    return {
+      transport: "cloudflare-cdp",
+      browser: {
+        async newPage(options = {}) {
+          const page = await context.newPage();
+          if (options.viewport) await page.setViewportSize(options.viewport);
+          return page;
+        },
+        close: () => connected.close(),
       },
-      close: () => connected.close(),
-    },
-  };
+    };
+  } catch {
+    // Recurrence guard: a rejected/expired Browser Run credential used to kill
+    // both production proofs during acquisition, before any live assertion ran.
+    // Retry acquisition once with local Chromium. This changes only transport:
+    // every live assertion still runs, the fallback is named in the receipt,
+    // and a Cloudflare challenge or assertion failure remains an honest red.
+    if (connected) await connected.close().catch(() => {});
+    return {
+      browser: await chromium.launch({ headless: true }),
+      transport: "local-chromium-fallback",
+      fallbackFrom: "cloudflare-cdp",
+      fallbackReason: "browser-acquisition",
+    };
+  }
 }

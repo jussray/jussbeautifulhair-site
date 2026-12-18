@@ -66,9 +66,9 @@ await mkdir(outputDir, { recursive: true });
 // assertion ("step UNKNOWN") and the upload step failed on missing files.
 // Browser acquisition now happens inside the guarded flow, every failure
 // writes failure-manifest.json (error name, message, and phase) into the
-// artifact directory before the error is rethrown, and the workflow retries
-// once with local Chromium only when the manifest phase is
-// "browser-acquisition".
+// artifact directory before the error is rethrown. The shared browser helper
+// retries acquisition once with local Chromium when Cloudflare Browser Run
+// acquisition fails; assertion failures never retry.
 let browser;
 let liveBrowserTransport;
 let failurePhase = "browser-acquisition";

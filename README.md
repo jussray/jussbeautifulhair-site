@@ -2,7 +2,7 @@
 
 ## Current release evidence — 2026-12-20
 
-**Current main:** `3b35d979756f4f5438337f7dea2cc4d1fce3d5c3`.
+**Application-code commit audited by the failed release gates:** `3b35d979756f4f5438337f7dea2cc4d1fce3d5c3`. This README status addition is documentation-only; the checkout gates remain failed.
 
 - [Shopify Checkout Bridge Exact-Head Gate](https://github.com/jussray/jussbeautifulhair-site/actions/runs/50611903054): **FAILED**.
 - [Founder Funnel Exact-Head Gate](https://github.com/jussray/jussbeautifulhair-site/actions/runs/50611902977): **FAILED**.

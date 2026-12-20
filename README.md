@@ -40,8 +40,8 @@ npm run verify:deploy
 
 `verify:deploy` builds the storefront and checks the production-boundary rules, including:
 
-- `workers_dev` disabled;
-- public Preview URLs disabled;
+- `workers_dev` enabled;
+- public Preview URLs enabled;
 - default deployment unable to claim the branded root hostname;
 - exactly one separately approved `jussbeautifulhair.com/*` front-door Worker Route;
 - no temporary/aliased preview command in package scripts or GitHub Actions;

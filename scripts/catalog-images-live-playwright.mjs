@@ -15,10 +15,10 @@ const requireExactHead = process.env.REQUIRE_EXACT_HEAD === "true";
 const expectedHead = process.env.EXPECTED_HEAD_SHA || "";
 const outputDir = "artifacts/catalog-images-live";
 
-// sha256 of the founder-approved LAWLESS ribbon assets (scripts/assets/relabel-bundle-ribbons.py).
+// sha256 of the restored first-build product images from founder source b367209f.
 const APPROVED_ASSETS = {
-  "/products/bundle-bodywave.jpg": "ba102cb7190b8b56aaddd9e3a2c457861513b00ccfe8943e5932abf7221f67ba",
-  "/products/bundle-loosewave.jpg": "59fc1f81a8fd46c45e0f608625fb6de641d315868d5f2b5eb8bc520154cd0424",
+  "/products/bundle-bodywave.jpg": "724cc5b252926d94059cb737ac949449196e86eafaabf03a845ae752adf96240",
+  "/products/bundle-loosewave.jpg": "9e3961d9fa3d378d808083b1495ec08cf7528ef2164f0208b6a355aae9afe724",
 };
 const JOURNEY_PREFERENCE = ["body-wave-human-hair-bundles", "loose-wave-human-hair-bundles"];
 const SUPPLIER_IDENTITY = /Dropship Beauty|Dropship Bundles|DSers|Faire|AZ Hair|APOHAIR|Indique|Jaipur|5S Hair|LUXE CROWNS/i;

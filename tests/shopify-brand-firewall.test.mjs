@@ -31,11 +31,11 @@ const activeSupplierHandles = [
   "straight-human-hair-bundles",
 ];
 
-test("Shopify catalog fails closed through the JBH presentation allowlist", () => {
+test("Legacy Shopify presentation remains allowlisted; first-party catalog remains gated", () => {
   assert.match(source, /JBH_PRESENTATION_BY_HANDLE/);
   assert.match(source, /applyJbhPresentation/);
   assert.match(source, /if \(!presentation\) return null/);
-  assert.match(source, /No approved JBH products are available right now/);
+  assert.match(source, /Approved Juss Beautiful Hair catalog is not available/);
 });
 
 test("all current live supplier-backed handles are explicitly approved", () => {

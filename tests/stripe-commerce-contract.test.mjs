@@ -45,9 +45,9 @@ test("JussPay-first commerce never silently falls back to frozen Shopify",()=>{
  assert.match(worker,/env\.JBH_COMMERCE_PROVIDER === "shopify"/);
  assert.match(worker,/jusspay_unavailable/);
  assert.match(worker,/shopify_checkout_disabled/);
- assert.match(catalogClient,/commerce\.mode === "jusspay_unavailable"/);
+ assert.match(catalogClient,/catalog\?\.mode === "jusspay_unavailable"/);
  assert.match(catalogClient,/throw new Error\("JussPay is preparing the approved catalog for checkout."\)/);
- assert.match(catalogClient,/if \(!commerceResponse\.ok\)/);
+ assert.match(catalogClient,/if \(!response\.ok\)/);
  assert.doesNotMatch(storefrontShop,/secure checkout powered by Shopify/);
 });
 
@@ -178,22 +178,22 @@ test("Shopify browser harness mocks the default-off commerce route without mutin
  assert.match(script,/assert\(consoleErrors\.length === 0/);
 });
 
-test("Physical browser proof models first-party commerce as default-off without muting console errors",()=>{
+test("Physical browser proof rejects unavailable or legacy catalog responses",()=>{
  const script=readFileSync(new URL("../scripts/shopify-physical-playwright.mjs",import.meta.url),"utf8");
- assert.match(script,/configureCommerceDefaultOffMock\(page\)/);
  assert.match(script,/page\.route\("\*\*\/api\/commerce\/catalog"/);
- assert.match(script,/body: JSON\.stringify\(\{ mode: "shopify", products: \[\] \}\)/);
+ assert.match(script,/providerMode = "jusspay_unavailable"/);
+ assert.match(script,/"legacy-mobile", consoleErrors, "shopify"/);
+ assert.match(script,/legacyRequests === 0/);
  assert.match(script,/assert\(consoleErrors\.length === 0/);
 });
 
-test("physical browser proof checks payment stays locked until explicit provider discovery", () => {
+test("physical JussPay browser proof keeps payment locked until provider discovery",()=>{
  const script=readFileSync(new URL("../scripts/shopify-physical-playwright.mjs",import.meta.url),"utf8");
- assert.match(script,/route\.request\(\)\.method\(\) === "GET", "Shopify fixture must not submit to JussPay\."/);
- assert.match(script,/await releaseReadiness\.promise/);
- assert.match(script,/body: JSON\.stringify\(\{ mode: "disabled", enabled: false \}\)/);
+ assert.match(script,/await readinessPermission/);
  assert.match(script,/await pending\.isDisabled\(\)/);
- assert.match(script,/evidence\.cartRequests === cartRequestsBefore && evidence\.checkoutNavigations === checkoutNavigationsBefore/);
- assert.match(script,/finally \{\s+readiness\.releaseReadiness\(\);/);
- assert.match(script,/await proveShopifyCheckoutReadiness\(desktop, desktopReadiness, evidence, "desktop"\)/);
- assert.match(script,/await proveShopifyCheckoutReadiness\(mobile, mobileReadiness, evidence, "mobile"\)/);
+ assert.match(script,/submitCount === 0 && handoffs === 0/);
+ assert.match(script,/submitCount === 1 && handoffs === 1/);
+ assert.match(script,/merchandiseId: selectedVariantId, quantity: 1/);
+ assert.match(script,/proveJussPayCheckoutHandoff\(browser,\{width:1440,height:1100\},"desktop"/);
+ assert.match(script,/proveJussPayCheckoutHandoff\(browser,\{width:390,height:844\},"mobile"/);
 });

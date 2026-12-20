@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { PRODUCTS } from "../shared/catalog.ts";
+import { excludeListedProducts, PRODUCTS as PUBLIC_PRODUCTS } from "../client/src/data/catalog.ts";
 import { getStripeCommerceState } from "../worker/stripeCommerce.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -48,7 +49,7 @@ test("the first-party purchase catalog cannot reintroduce the withheld photos", 
 });
 
 test("fallback projection maps every static product 1:1 into a display-only shape", () => {
-  assert.match(displayCatalog, /import \{ FEATURED_IDS, PRODUCTS \} from "\.\/catalog";/);
+  assert.match(displayCatalog, /import \{ FEATURED_IDS, PRODUCTS \} from "\.\.\/data\/catalog";/);
   assert.match(
     displayCatalog,
     /export const DISPLAY_ONLY_PRODUCTS: DisplayOnlyProduct\[\] = PRODUCTS\.map\(toDisplayOnlyProduct\);/,
@@ -120,9 +121,10 @@ test("home renders featured browsing-only items when live inventory is unverifie
 });
 
 test("success path is unchanged: live products still flow through the live card only", () => {
-  // Live fetch contract untouched.
-  assert.match(catalogClient, /fetch\("\/api\/shopify\/catalog"/);
-  assert.match(catalogClient, /throw new Error\("Live inventory is temporarily unavailable\."\)/);
+  // Only the first-party live catalog can feed an orderable card.
+  assert.match(catalogClient, /fetch\("\/api\/commerce\/catalog"/);
+  assert.doesNotMatch(catalogClient, /fetch\("\/api\/shopify\/catalog"/);
+  assert.match(catalogClient, /throw new Error\("JussPay catalog discovery is temporarily unavailable\."\)/);
   assert.match(catalogClient, /staleTime:\s*30_000/);
 
   // Shop success grid still renders live products through ProductCard.
@@ -143,4 +145,28 @@ test("success path is unchanged: live products still flow through the live card 
   assert.doesNotMatch(productPage, /DISPLAY_ONLY|DisplayProductCard/);
   assert.doesNotMatch(liveCard, /DISPLAY_ONLY|DisplayOnlyProduct/);
   assert.match(productPage, /data-testid="product-catalog-unavailable"/);
+});
+
+test("public data retains the canonical catalog and never duplicates a listed product", () => {
+  assert.equal(PUBLIC_PRODUCTS, PRODUCTS);
+  const listed = [PRODUCTS[0], PRODUCTS[2]];
+  assert.deepEqual(excludeListedProducts(PRODUCTS, listed), PRODUCTS.filter((p) => !listed.includes(p)));
+  assert.deepEqual(excludeListedProducts(PRODUCTS, PRODUCTS), []);
+  assert.deepEqual(excludeListedProducts(PRODUCTS, []), PRODUCTS);
+});
+
+test("partial first-party catalog exposes unlisted items as browsing only", () => {
+  assert.match(shop, /const isError = isInitialError \|\| isRefetchError;/);
+  assert.match(shop, /firstPartyCatalog = !isError && products\.some/);
+  assert.match(shop, /excludeListedProducts\(fallbackFiltered, products\)/);
+  assert.match(shop, /data-testid="shop-catalog-unlisted"/);
+  assert.match(shop, /unlistedProducts\.map\(\(product\) => \(\s+<DisplayProductCard/);
+  assert.match(shop, /not approved for online ordering/);
+});
+
+test("verified-empty homepage keeps browsing cards without checkout authority", () => {
+  const empty = home.indexOf('data-testid="home-catalog-verified-empty"');
+  const browse = home.indexOf('data-testid="home-catalog-empty-browse"');
+  assert.ok(empty >= 0 && browse > empty);
+  assert.match(home.slice(browse), /DISPLAY_ONLY_FEATURED\.map\(\(product\) => \(\s+<DisplayProductCard/);
 });

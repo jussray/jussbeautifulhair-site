@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { BRAND } from "@/lib/catalog";
 import { DISPLAY_ONLY_FEATURED } from "@/lib/displayCatalog";
-import { useShopifyCatalog } from "@/lib/shopifyCatalog";
+import { useCommerceCatalog } from "@/lib/shopifyCatalog";
 import { TurnstileChallenge } from "@/components/TurnstileChallenge";
 import { getNewsletterEndpoint } from "@/lib/privateIngress";
 
@@ -40,7 +40,7 @@ export default function Home() {
     isRefetchError,
     isFetching,
     refetch,
-  } = useShopifyCatalog();
+  } = useCommerceCatalog();
   const catalogUnavailable = isError || isRefetchError;
   const authoritativeProducts = catalogUnavailable ? [] : products;
   const availableProducts = authoritativeProducts.filter((product) => product.availableForSale);
@@ -141,11 +141,7 @@ export default function Home() {
         <img
           src="/jbh_homepage_hero.jpg"
           alt="Premium hair. Lawless energy."
-          className="jbh-hero-breathe w-full h-auto block"
-        />
-        <div
-          aria-hidden="true"
-          className="jbh-hero-shimmer pointer-events-none absolute inset-x-0 top-0 aspect-[16/9]"
+          className="w-full h-auto block"
         />
         <div className="hidden md:block absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-primary/70 to-transparent pointer-events-none" />
         <div className="hidden md:flex absolute left-8 bottom-8 lg:left-16 lg:bottom-12 gap-3 z-10">
@@ -190,23 +186,17 @@ export default function Home() {
         </div>
       </section>
 
-
-
-      <section className="mx-auto max-w-7xl px-6 pt-12" data-testid="hair-match-home-offer">
-        <div className="rounded-2xl border border-gold/30 bg-secondary/20 p-6 sm:p-8 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.25em] text-gold mb-2">Need help choosing?</p>
-            <h2 className="font-display text-2xl sm:text-3xl text-foreground">Start with a $25 Hair Match</h2>
-            <p className="mt-2 text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Get a personal recommendation for texture, length, lace, bundles, or wigs. The full $25 becomes
-              purchase credit toward an eligible future JBH order.
-            </p>
-          </div>
-          <Link href="/hair-match" className="shrink-0">
-            <Button size="lg" data-testid="button-start-hair-match-home" className="font-semibold">
-              Start My Hair Match <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </Link>
+      <section className="border-b border-border bg-card">
+        <div className="mx-auto max-w-7xl px-6 py-12 grid gap-8 sm:grid-cols-3">
+          {VALUES.map((value) => (
+            <div key={value.title} className="flex flex-col items-start">
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-secondary/40 text-primary mb-4">
+                <value.icon className="h-5 w-5" />
+              </div>
+              <h3 className="font-display text-lg text-foreground">{value.title}</h3>
+              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{value.body}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -214,10 +204,10 @@ export default function Home() {
         <div className="flex items-end justify-between mb-8">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-gold mb-2">
-              {catalogUnavailable ? "The Collection" : "Verified for Checkout"}
+              {catalogUnavailable || featured.length === 0 ? "The Collection" : "Verified for Checkout"}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl text-foreground">
-              {catalogUnavailable ? "Browse the Collection" : "Featured Hair"}
+              {catalogUnavailable || featured.length === 0 ? "Browse the Collection" : "Featured Hair"}
             </h2>
           </div>
           <Link
@@ -273,11 +263,19 @@ export default function Home() {
             ))}
           </div>
         ) : (
-          <div
-            data-testid="home-catalog-verified-empty"
-            className="rounded-lg border border-card-border bg-card p-8 text-center text-muted-foreground"
-          >
-            No approved JussPay products are available for checkout right now.
+          <div>
+            <div
+              data-testid="home-catalog-verified-empty"
+              className="rounded-lg border border-card-border bg-card p-8 text-center text-muted-foreground"
+            >
+              No approved JussPay products are available for checkout right now.
+              Browse the collection below; no availability is promised.
+            </div>
+            <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-5" data-testid="home-catalog-empty-browse">
+              {DISPLAY_ONLY_FEATURED.map((product) => (
+                <DisplayProductCard key={product.id} product={product} />
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -332,17 +330,21 @@ export default function Home() {
         </section>
       )}
 
-      <section className="border-b border-border bg-card">
-        <div className="mx-auto max-w-7xl px-6 py-12 grid gap-8 sm:grid-cols-3">
-          {VALUES.map((value) => (
-            <div key={value.title} className="flex flex-col items-start">
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-secondary/40 text-primary mb-4">
-                <value.icon className="h-5 w-5" />
-              </div>
-              <h3 className="font-display text-lg text-foreground">{value.title}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{value.body}</p>
-            </div>
-          ))}
+      <section className="mx-auto max-w-7xl px-6 pb-14" data-testid="hair-match-home-offer">
+        <div className="rounded-2xl border border-gold/30 bg-secondary/20 p-6 sm:p-8 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-3xl">
+            <p className="text-xs uppercase tracking-[0.25em] text-gold mb-2">Need help choosing?</p>
+            <h2 className="font-display text-2xl sm:text-3xl text-foreground">Start with a $25 Hair Match</h2>
+            <p className="mt-2 text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Get a personal recommendation for texture, length, lace, bundles, or wigs. The full $25 becomes
+              purchase credit toward an eligible future JBH order.
+            </p>
+          </div>
+          <Link href="/hair-match" className="shrink-0">
+            <Button size="lg" data-testid="button-start-hair-match-home" className="font-semibold">
+              Start My Hair Match <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </Link>
         </div>
       </section>
 

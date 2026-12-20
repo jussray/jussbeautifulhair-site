@@ -9,24 +9,22 @@ const port = Number(process.env.PLAYWRIGHT_PHYSICAL_PORT || 4175);
 const baseURL = `http://${host}:${port}`;
 const expectedHead = process.env.EXPECTED_HEAD_SHA || "local-unpinned";
 const outputDir = "artifacts/shopify-physical";
-const checkoutHost = "8qp1z2-az.myshopify.com";
-const brandedCheckoutHost = "jussbeautifulhair.com";
-const selectedVariantId = "gid://shopify/ProductVariant/50273899900002";
-const shopifyCatalogQueryKey = ["shopify", "catalog", "8qp1z2-az.myshopify.com"];
+const selectedVariantId = "jbh:body-wave-human-hair-bundles:1";
+const commerceCatalogQueryKey = ["jbh", "first-party-commerce-catalog"];
 const vitePath = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
 let serverOutput = "";
 
 const mockProducts = [
   {
     id: "body-wave-human-hair-bundles",
-    shopifyProductId: "gid://shopify/Product/9719789060339",
+    shopifyProductId: "jbh:catalog",
     name: "Body Wave Human Hair Bundles",
     category: "Bundles",
     tagline: "",
-    description: "Soft body wave human hair with live Shopify variant availability.",
+    description: "Synthetic Body Wave fixture for the approved first-party checkout.",
     variants: [
       {
-        id: "gid://shopify/ProductVariant/50273899900001",
+        id: "jbh:body-wave-human-hair-bundles:0",
         option: '14"',
         price: 52.99,
         availableForSale: true,
@@ -43,14 +41,14 @@ const mockProducts = [
   },
   {
     id: "deep-wave-4x4-transparent-lace-closure",
-    shopifyProductId: "gid://shopify/Product/9719787978995",
+    shopifyProductId: "jbh:catalog",
     name: "Deep Wave 4x4 Transparent Lace Closure",
     category: "Closures & Frontals",
     tagline: "",
     description: "Deep wave transparent lace closure.",
     variants: [
       {
-        id: "gid://shopify/ProductVariant/50273899900003",
+        id: "jbh:deep-wave-4x4-transparent-lace-closure:0",
         option: '12"',
         price: 39.99,
         availableForSale: true,
@@ -150,20 +148,7 @@ async function configureFunnelMock(page, evidence) {
   });
 }
 
-// Vite is only a static test server. The live Worker responds with this
-// explicit default-off contract when first-party Stripe commerce is disabled.
-async function configureCommerceDefaultOffMock(page) {
-  await page.route("**/api/commerce/catalog", async (route) => {
-    assert(route.request().method() === "GET", "Commerce discovery must stay read-only.");
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ mode: "shopify", products: [] }),
-    });
-  });
-}
-
-async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleErrors) {
+async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleErrors, providerMode = "jusspay_unavailable") {
   const page = await createFixturePage(browser, { viewport });
   captureConsoleErrors(page, consoleErrors);
   // Checkout emits first-party funnel events. Vite has no Worker API, so
@@ -171,7 +156,7 @@ async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleEr
   await configureFunnelMock(page, null);
   let legacyRequests = 0;
   await page.route("**/api/commerce/catalog", async (route) => {
-    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({mode:"jusspay_unavailable",products:[]})});
+    await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({mode:providerMode,products:[]})});
   });
   await page.route("**/api/shopify/**", async (route) => {
     legacyRequests += 1;
@@ -187,6 +172,11 @@ async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleEr
   assert(legacyRequests===0, `${label} attempted Shopify after JussPay was unavailable.`);
   await assertNoHorizontalOverflow(page, `${label} JussPay browsing-only`);
   await page.screenshot({path:`${outputDir}/jusspay-browsing-only-${label}.png`,fullPage:true});
+  if (providerMode === "shopify") {
+    await page.close();
+    return {legacyRequests, customerCatalogFailClosed:true};
+  }
+
   await page.evaluate(() => {
     sessionStorage.setItem("jbh_cart_v2",JSON.stringify([{
       id:"body-wave-human-hair-bundles",variantId:"gid://shopify/ProductVariant/50273899900001",
@@ -222,150 +212,75 @@ async function proveJussPayNoShopifyFallback(browser, viewport, label, consoleEr
   return {legacyRequests,staleCartCheckoutDisabled:true,firstPartyRetryFailClosed:true};
 }
 async function proveJussPayCheckoutHandoff(browser, viewport, label, consoleErrors) {
-  const page=await createFixturePage(browser, {viewport});
-  captureConsoleErrors(page,consoleErrors);
-  await configureFunnelMock(page,null);
-  const product=mockProducts[0];
-  const variant={id:`jbh:${product.id}:0`,option:'14"',price:52.99};
-  const sessionURL="https://checkout.stripe.com/c/pay/cs_test_JBHLocalFixture";
-  let submitCount=0, submitted=null, handoffs=0;
-  await page.route("**/api/commerce/catalog",route=>route.fulfill({
-    json:{mode:"test",products:[{...product,variants:[variant]}]},
-  }));
-  await page.route("**/api/shopify/**",()=>{throw new Error("JussPay cart attempted Shopify");});
-  await page.route("**/api/jusspay/sandbox/checkout",async route=>{
-    if(route.request().method()==="GET"){
-      await route.fulfill({json:{enabled:true,mode:"sandbox"}});
+  const page = await createFixturePage(browser, { viewport });
+  captureConsoleErrors(page, consoleErrors);
+  const funnel = { funnelRequests: 0, funnelEvents: [] };
+  await configureFunnelMock(page, funnel);
+  const product = mockProducts[0];
+  const sessionURL = "https://checkout.stripe.com/c/pay/cs_test_JBHLocalFixture";
+  let submitCount = 0, submitted = null, handoffs = 0, legacyRequests = 0;
+  let releaseReadiness;
+  const readinessPermission = new Promise(resolve => { releaseReadiness = resolve; });
+  await page.route("**/api/commerce/catalog", route => route.fulfill({ json: { mode: "test", products: mockProducts } }));
+  await page.route("**/api/shopify/**", async route => {
+    legacyRequests += 1;
+    await route.fulfill({ status: 503, json: { error: "shopify_checkout_disabled" } });
+  });
+  await page.route("**/api/jusspay/sandbox/checkout", async route => {
+    if (route.request().method() === "GET") {
+      await readinessPermission;
+      await route.fulfill({ json: { enabled: true, mode: "sandbox" } });
       return;
     }
-    assert(route.request().method()==="POST","Unexpected checkout method");
-    submitCount+=1;
-    submitted=route.request().postDataJSON();
-    await route.fulfill({json:{mode:"sandbox",url:sessionURL}});
+    assert(route.request().method() === "POST", "Unexpected checkout method");
+    submitCount += 1;
+    submitted = route.request().postDataJSON();
+    await route.fulfill({ json: { mode: "sandbox", url: sessionURL } });
   });
-  await page.route(sessionURL,async route=>{
-    handoffs+=1;
-    await route.fulfill({contentType:"text/html",body:"<!doctype html><title>Mock Stripe test checkout</title>"});
+  await page.route(sessionURL, async route => {
+    handoffs += 1;
+    await route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Mock Stripe test checkout</title>" });
   });
-  await page.addInitScript(({product,variant})=>{
-    sessionStorage.setItem("jbh_cart_v2",JSON.stringify([{
-      id:product.id,name:product.name,variantId:variant.id,variant:variant.option,price:variant.price,qty:1,image:product.image
-    }]));
-  },{product,variant});
-  await page.goto(`${baseURL}/#/checkout`,{waitUntil:"domcontentloaded"});
-  const button=page.getByRole("button",{name:"Continue to Stripe test checkout"});
-  await button.and(page.locator(":enabled")).waitFor();
-  await Promise.all([
-    page.waitForURL(sessionURL),
-    button.evaluate(element=>{element.click();element.click();}),
-  ]);
-  assert(submitCount===1&&handoffs===1,`${label} did not produce exactly one checkout handoff`);
-  assert(Object.keys(submitted??{}).sort().join(",")==="lines,requestId,shipping","Browser sent unintended checkout fields");
-  assert(/^[0-9a-f-]{36}$/i.test(submitted.requestId),"Request ID was not attached");
-  assert(submitted.shipping==="standard"&&JSON.stringify(submitted.lines)===JSON.stringify([
-    {merchandiseId:variant.id,quantity:1}
-  ]),"Checkout sent a stale item or browser price");
-  await page.close();
-  return {submitCount,handoffs,mode:"mocked-test"};
-}
-
-async function configureMocks(page, evidence) {
-  await configureCommerceDefaultOffMock(page);
-  await configureFunnelMock(page, evidence);
-
-  const readinessStarted = Promise.withResolvers();
-  const releaseReadiness = Promise.withResolvers();
-  for (const mode of ["live", "sandbox"]) {
-    await page.route(`**/api/jusspay/${mode}/checkout`, async (route) => {
-      assert(route.request().method() === "GET", "Shopify fixture must not submit to JussPay.");
-      if (mode === "live") {
-        readinessStarted.resolve();
-        await releaseReadiness.promise;
-      }
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ mode: "disabled", enabled: false }),
-      });
-    });
-  }
-
-  await page.route("**/api/shopify/catalog", async (route) => {
-    evidence.catalogRequests += 1;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ products: mockProducts, source: "shopify-storefront" }),
-    });
-  });
-
-  await page.route("**/api/shopify/cart", async (route) => {
-    evidence.cartRequests += 1;
-    const body = route.request().postDataJSON();
-    evidence.cartBody = body;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        checkoutUrl: `https://${brandedCheckoutHost}/cart/c/jbh-browser-proof?key=exact-head`,
-        totalQuantity: 1,
-        cost: {
-          subtotalAmount: { amount: "58.99", currencyCode: "USD" },
-          totalAmount: { amount: "58.99", currencyCode: "USD" },
-        },
-      }),
-    });
-  });
-
-  await page.route(`https://${checkoutHost}/cart/**`, async (route) => {
-    evidence.checkoutNavigations += 1;
-    evidence.checkoutUrl = route.request().url();
-    await route.fulfill({
-      status: 200,
-      contentType: "text/html",
-      body: "<!doctype html><title>Mock Shopify Checkout</title><h1>Shopify Checkout</h1>",
-    });
-  });
-
-  return { readinessStarted: readinessStarted.promise, releaseReadiness: releaseReadiness.resolve };
-}
-
-async function proveShopifyCheckoutReadiness(page, readiness, evidence, label) {
-  const submit = page.getByTestId("button-place-order");
-  const pending = submit.filter({ hasText: "Checking secure checkout" });
-  const cartRequestsBefore = evidence.cartRequests;
-  const checkoutNavigationsBefore = evidence.checkoutNavigations;
   try {
+    await page.goto(`${baseURL}/#/shop`, { waitUntil: "domcontentloaded" });
+    await assertNoHorizontalOverflow(page, label + " JussPay shop");
+    await page.getByTestId("card-product-" + product.id).click();
+    await page.getByTestId("text-product-name").waitFor({ state: "visible" });
+    await page.getByTestId("variant-1").click();
+    await page.getByTestId(label === "mobile" ? "button-add-to-cart-mobile" : "button-add-to-cart").click();
+    await page.getByTestId("link-cart").click();
+    await page.getByTestId("button-checkout").click();
+    await assertNoHorizontalOverflow(page, label + " JussPay checkout");
+    const pending = page.getByTestId("button-place-order").filter({ hasText: "Checking secure checkout" });
     await pending.waitFor({ state: "visible", timeout: 15_000 });
-    let timeout;
-    try {
-      await Promise.race([
-        readiness.readinessStarted,
-        new Promise((_, reject) => {
-          timeout = setTimeout(() => reject(new Error(`${label} did not perform provider readiness discovery.`)), 15_000);
-        }),
-      ]);
-    } finally {
-      clearTimeout(timeout);
+    assert(await pending.isDisabled(), label + " enabled payment before discovery");
+    assert(submitCount === 0 && handoffs === 0, label + " submitted before readiness");
+    releaseReadiness();
+    const button = page.getByRole("button", { name: "Continue to Stripe test checkout" });
+    await button.and(page.locator(":enabled")).waitFor();
+    await Promise.all([page.waitForURL(sessionURL), button.evaluate(element => { element.click(); element.click(); })]);
+    assert(submitCount === 1 && handoffs === 1, label + " did not produce exactly one checkout handoff");
+    assert(Object.keys(submitted ?? {}).sort().join(",") === "lines,requestId,shipping", "Browser sent unintended checkout fields");
+    assert(/^[0-9a-f-]{36}$/i.test(submitted.requestId), "Missing checkout request ID");
+    assert(submitted.shipping === "standard" && JSON.stringify(submitted.lines) === JSON.stringify([
+      { merchandiseId: selectedVariantId, quantity: 1 },
+    ]), "Checkout sent the wrong variant, quantity, or browser price");
+    assert(legacyRequests === 0, label + " used the old provider");
+    for (const event of ["product_view", "add_to_cart", "checkout_start"]) {
+      assert(funnel.funnelEvents.includes(event), label + " missed funnel event " + event);
     }
-    assert(await pending.isDisabled(), `${label} enabled payment before provider discovery.`);
-    assert(!(await page.locator("body").innerText()).toLowerCase().includes("secure shopify checkout"),
-      `${label} advertised Shopify before provider discovery.`);
-    assert(evidence.cartRequests === cartRequestsBefore && evidence.checkoutNavigations === checkoutNavigationsBefore,
-      `${label} attempted checkout before provider discovery.`);
+    return { submitCount, handoffs, legacyRequests, mode: "mocked-test", funnelEvents: funnel.funnelEvents };
   } finally {
-    readiness.releaseReadiness();
+    releaseReadiness();
+    await page.close();
   }
-  await page.getByText("Secure Shopify checkout", { exact: true }).waitFor({ state: "visible" });
-  await page.getByRole("button", { name: /^Continue to Shopify/ }).and(page.locator(":enabled")).waitFor({ state: "visible" });
 }
 
 async function configureRefetchTruthMock(page) {
-  await configureCommerceDefaultOffMock(page);
   let failCatalog = false;
   let requests = 0;
 
-  await page.route("**/api/shopify/catalog", async (route) => {
+  await page.route("**/api/commerce/catalog", async (route) => {
     requests += 1;
     if (failCatalog) {
       await route.fulfill({
@@ -379,7 +294,7 @@ async function configureRefetchTruthMock(page) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ products: mockProducts, source: "shopify-storefront" }),
+      body: JSON.stringify({ mode: "test", products: mockProducts }),
     });
   });
 
@@ -400,7 +315,7 @@ async function triggerCatalogRefetch(page) {
   await page.evaluate(async (queryKey) => {
     const { queryClient } = await import("/src/lib/queryClient.ts");
     await queryClient.refetchQueries({ queryKey, exact: true });
-  }, shopifyCatalogQueryKey);
+  }, commerceCatalogQueryKey);
 }
 
 async function proveProductRefetchFailClosed(browser, viewport, label, consoleErrors) {
@@ -477,101 +392,21 @@ async function proveProductRefetchFailClosed(browser, viewport, label, consoleEr
 
 let browser;
 const consoleErrors = [];
-const evidence = {
-  catalogRequests: 0,
-  cartRequests: 0,
-  checkoutNavigations: 0,
-  funnelRequests: 0,
-  funnelEvents: [],
-  cartBody: null,
-  checkoutUrl: null,
-  refetchTruth: {
-    desktopCatalogRequests: 0,
-    mobileCatalogRequests: 0,
-  },
-};
+const evidence = { refetchTruth: {} };
 
 try {
   await mkdir(outputDir, { recursive: true });
   await waitForServer();
   browser = await chromium.launch({ headless: true });
 
-  const desktop = await createFixturePage(browser, { viewport: { width: 1440, height: 1100 } });
-  captureConsoleErrors(desktop, consoleErrors);
-  const desktopReadiness = await configureMocks(desktop, evidence);
-
-  await desktop.goto(`${baseURL}/#/shop`, { waitUntil: "domcontentloaded" });
-  await desktop.getByTestId("card-product-body-wave-human-hair-bundles").waitFor({ state: "visible" });
-  assert((await desktop.locator("body").innerText()).includes("Explore Juss Beautiful Hair"), "Shop page provider-neutral copy is missing.");
-  await assertNoHorizontalOverflow(desktop, "desktop shop");
-  await desktop.screenshot({ path: `${outputDir}/shop-desktop.png`, fullPage: true });
-
-  await desktop.getByTestId("card-product-body-wave-human-hair-bundles").click();
-  await desktop.getByTestId("text-product-name").waitFor({ state: "visible" });
-  await desktop.getByTestId("variant-1").click();
-  await desktop.getByTestId("button-add-to-cart").click();
-  assert((await desktop.getByTestId("text-cart-count").innerText()) === "1", "Cart count did not update.");
-
-  await desktop.getByTestId("link-cart").click();
-  await desktop.getByTestId("button-checkout").waitFor({ state: "visible" });
-  await assertNoHorizontalOverflow(desktop, "desktop cart");
-  await desktop.screenshot({ path: `${outputDir}/cart-desktop.png`, fullPage: true });
-
-  await desktop.getByTestId("button-checkout").click();
-  await proveShopifyCheckoutReadiness(desktop, desktopReadiness, evidence, "desktop");
-  const checkoutText = (await desktop.locator("body").innerText()).toLowerCase();
-  assert(checkoutText.includes("secure shopify checkout"), "Physical checkout does not identify Shopify.");
-  assert(!checkoutText.includes("stripe"), "Physical checkout still exposes Stripe copy.");
-  await desktop.screenshot({ path: `${outputDir}/checkout-desktop.png`, fullPage: true });
-
-  await Promise.all([
-    desktop.waitForURL(`https://${checkoutHost}/cart/**`),
-    desktop.getByTestId("button-place-order").click(),
-  ]);
-
-  assert(evidence.cartRequests === 1, "Expected one Shopify cart request.");
-  assert(evidence.checkoutNavigations === 1, "Expected one Shopify checkout navigation.");
-  assert(
-    JSON.stringify(evidence.cartBody) ===
-      JSON.stringify({ lines: [{ merchandiseId: selectedVariantId, quantity: 1 }] }),
-    `Unexpected Shopify cart payload: ${JSON.stringify(evidence.cartBody)}`,
-  );
-  assert(
-    evidence.checkoutUrl === `https://${checkoutHost}/cart/c/jbh-browser-proof?key=exact-head`,
-    `Branded Shopify checkout did not escape to the canonical host with its exact cart key: ${evidence.checkoutUrl}`,
-  );
-  for (const requiredEvent of [
-    "product_view",
-    "add_to_cart",
-    "checkout_start",
-    "shopify_handoff",
-  ]) {
-    assert(
-      evidence.funnelEvents.includes(requiredEvent),
-      `Physical browser did not emit Founder Funnel event ${requiredEvent}.`,
-    );
-  }
-
-  const mobile = await createFixturePage(browser, { viewport: { width: 390, height: 844 } });
-  captureConsoleErrors(mobile, consoleErrors);
-  const mobileReadiness = await configureMocks(mobile, evidence);
-  await mobile.goto(`${baseURL}/#/shop`, { waitUntil: "domcontentloaded" });
-  await mobile.getByTestId("card-product-body-wave-human-hair-bundles").waitFor({ state: "visible" });
-  await assertNoHorizontalOverflow(mobile, "mobile shop");
-  await mobile.screenshot({ path: `${outputDir}/shop-mobile.png`, fullPage: true });
-
-  await mobile.getByTestId("card-product-body-wave-human-hair-bundles").click();
-  await mobile.getByTestId("button-add-to-cart-mobile").waitFor({ state: "visible" });
-  await mobile.getByTestId("button-add-to-cart-mobile").click();
-  await mobile.getByTestId("link-cart").click();
-  await mobile.getByTestId("button-checkout").click();
-  await proveShopifyCheckoutReadiness(mobile, mobileReadiness, evidence, "mobile");
-  await assertNoHorizontalOverflow(mobile, "mobile checkout");
-  await mobile.screenshot({ path: `${outputDir}/checkout-mobile.png`, fullPage: true });
-
   evidence.jussPayPrimary = {
     desktop: await proveJussPayNoShopifyFallback(browser,{width:1440,height:1100},"desktop",consoleErrors),
     mobile: await proveJussPayNoShopifyFallback(browser,{width:390,height:844},"mobile",consoleErrors),
+  };
+
+  evidence.legacyProviderBlocked = {
+    desktop: await proveJussPayNoShopifyFallback(browser, { width: 1440, height: 1100 }, "legacy-desktop", consoleErrors, "shopify"),
+    mobile: await proveJussPayNoShopifyFallback(browser, { width: 390, height: 844 }, "legacy-mobile", consoleErrors, "shopify"),
   };
 
   evidence.jussPayCheckout = {
@@ -592,7 +427,6 @@ try {
     consoleErrors,
   );
 
-  assert(evidence.catalogRequests >= 2, "Desktop and mobile did not both request the mocked Shopify catalog.");
   assert(consoleErrors.length === 0, `Browser console errors: ${consoleErrors.join(" | ")}`);
 
   await writeFile(
@@ -607,15 +441,11 @@ try {
         viewports: ["1440x1100", "390x844"],
         evidence,
         assertions: [
-          "Shop renders the mocked Shopify catalog inside the JBH visual shell",
-          "product selection stores Shopify variant GID rather than static price identity",
-          "desktop and mobile block payment and withhold Shopify branding while provider readiness is pending",
-          "Shopify copy and the enabled checkout action appear only after the mock provider gate settles",
-          "physical checkout sends only merchandiseId and quantity",
-          "physical checkout no longer presents Stripe as the active payment handoff",
-          "branded Shopify checkout URL escapes to the canonical Shopify host without changing the cart path or key",
-          "Founder Funnel endpoint is modeled locally as a successful first-party 204 seam",
-          "rendered physical checkout emits product_view, add_to_cart, checkout_start, and shopify_handoff funnel stages",
+          "desktop and mobile use verified first-party variants across Shop, Product, Cart and Checkout",
+          "payment stays disabled while first-party readiness is pending",
+          "two clicks produce a single test-mode Stripe handoff with a stable request ID and no browser price",
+          "legacy discovery mode fails closed without requesting Shopify",
+          "first-party funnel records product view, add to cart, and checkout start",
           "a real QueryClient background refetch failure replaces retained Product data with the truthful unavailable/retry surface",
           "failed background refetch exposes no stale price, desktop Add-to-Cart, or mobile Add-to-Cart authority",
           "desktop and mobile Product views both recover after a successful retry",
@@ -630,7 +460,7 @@ try {
     )}\n`,
   );
 
-  console.log(`Shopify physical storefront Playwright proof passed for ${expectedHead}.`);
+  console.log(`JussPay physical storefront Playwright proof passed for ${expectedHead}.`);
 } finally {
   await browser?.close();
   await stopServer();

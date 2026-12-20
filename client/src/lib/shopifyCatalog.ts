@@ -406,62 +406,38 @@ export function applyJbhPresentation(product: StoreProduct): StoreProduct | null
   };
 }
 
-export async function fetchShopifyCatalog(): Promise<StoreProduct[]> {
-  // Stripe-first catalog is explicitly approved by the Worker, never by local stale cache.
-  const commerceResponse = await fetch("/api/commerce/catalog", {
+export async function fetchCommerceCatalog(): Promise<StoreProduct[]> {
+  // The customer storefront only uses first-party JBH/JussPay commerce.
+  // Legacy Shopify recovery stays separate and cannot become a storefront fallback.
+  const response = await fetch("/api/commerce/catalog", {
     method: "GET",
     headers: { Accept: "application/json" },
     cache: "no-store",
   });
-  if (!commerceResponse.ok) {
+  if (!response.ok) {
     throw new Error("JussPay catalog discovery is temporarily unavailable.");
   }
-  if (commerceResponse.ok) {
-    const commerce = (await commerceResponse.json().catch(() => ({}))) as {
-      mode?: unknown;
-      products?: unknown;
-    };
-    if (commerce.mode === "jusspay_unavailable") {
-      // Browsing-only fallback. Never fall through to the legacy Shopify API.
-      throw new Error("JussPay is preparing the approved catalog for checkout.");
-    }
-    if (commerce.mode !== "shopify" && commerce.mode !== "test" && commerce.mode !== "live") {
-      throw new Error("Unexpected commerce provider response.");
-    }
-    if (commerce.mode === "test" || commerce.mode === "live") {
-      if (!Array.isArray(commerce.products) || !commerce.products.length ||
-          !commerce.products.every(isFirstPartyStoreProduct)) {
-        throw new Error("Approved Juss Beautiful Hair catalog is not available.");
-      }
-      return commerce.products;
-    }
+  const catalog = (await response.json().catch(() => null)) as {
+    mode?: unknown;
+    products?: unknown;
+  } | null;
+  if (catalog?.mode === "jusspay_unavailable") {
+    throw new Error("JussPay is preparing the approved catalog for checkout.");
   }
-  const response = await fetch("/api/shopify/catalog", {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
-
-  const payload = (await response.json().catch(() => ({}))) as CatalogPayload;
-  if (!response.ok || !Array.isArray(payload.products)) {
-    throw new Error("Live inventory is temporarily unavailable.");
+  if (catalog?.mode !== "test" && catalog?.mode !== "live") {
+    throw new Error("Unexpected first-party commerce provider response.");
   }
-
-  const products = payload.products
-    .filter(isStoreProduct)
-    .map(applyJbhPresentation)
-    .filter((product): product is StoreProduct => product !== null);
-
-  if (products.length === 0) {
-    throw new Error("No approved JBH products are available right now.");
+  if (!Array.isArray(catalog.products) || !catalog.products.length ||
+      !catalog.products.every(isFirstPartyStoreProduct)) {
+    throw new Error("Approved Juss Beautiful Hair catalog is not available.");
   }
-  return products;
+  return catalog.products;
 }
 
-export function useShopifyCatalog() {
+export function useCommerceCatalog() {
   return useQuery({
-    queryKey: ["shopify", "catalog", SHOPIFY_PUBLIC_CONTRACT.shopDomain],
-    queryFn: fetchShopifyCatalog,
+    queryKey: ["jbh", "first-party-commerce-catalog"],
+    queryFn: fetchCommerceCatalog,
     staleTime: 30_000,
     retry: 1,
   });

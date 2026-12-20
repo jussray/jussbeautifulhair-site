@@ -1,5 +1,16 @@
 # Juss Beautiful Hair — Public Storefront
 
+## Current release evidence — 2026-12-20
+
+**Current main:** `3b35d979756f4f5438337f7dea2cc4d1fce3d5c3`.
+
+- [Shopify Checkout Bridge Exact-Head Gate](https://github.com/jussray/jussbeautifulhair-site/actions/runs/50611903054): **FAILED**.
+- [Founder Funnel Exact-Head Gate](https://github.com/jussray/jussbeautifulhair-site/actions/runs/50611902977): **FAILED**.
+- [Approved automatic front-door deploy](https://github.com/jussray/jussbeautifulhair-site/actions/runs/50611902944): **SKIPPED**.
+
+The storefront source and deployment configuration are not proof that the branded production route, JussPay checkout, Stripe payment, signed receipt, order processing or fulfillment work end to end. The current release gates are red and the automatic front-door deployment was skipped. Live charges remain disabled pending independent approval and complete payment/fulfillment evidence.
+
+
 > **Copyright © 2024–2026 Juss Ray. All rights reserved.**
 > This is proprietary software. No license to use, copy, modify, distribute,
 > sublicense, or create derivative works is granted. See [LICENSE](LICENSE).

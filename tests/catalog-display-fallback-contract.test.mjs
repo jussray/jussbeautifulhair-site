@@ -121,9 +121,10 @@ test("home renders featured browsing-only items when live inventory is unverifie
 });
 
 test("success path is unchanged: live products still flow through the live card only", () => {
-  // Live fetch contract untouched.
-  assert.match(catalogClient, /fetch\("\/api\/shopify\/catalog"/);
-  assert.match(catalogClient, /throw new Error\("Live inventory is temporarily unavailable\."\)/);
+  // Only the first-party live catalog can feed an orderable card.
+  assert.match(catalogClient, /fetch\("\/api\/commerce\/catalog"/);
+  assert.doesNotMatch(catalogClient, /fetch\("\/api\/shopify\/catalog"/);
+  assert.match(catalogClient, /throw new Error\("JussPay catalog discovery is temporarily unavailable\."\)/);
   assert.match(catalogClient, /staleTime:\s*30_000/);
 
   // Shop success grid still renders live products through ProductCard.

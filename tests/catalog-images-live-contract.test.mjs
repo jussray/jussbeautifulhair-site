@@ -12,8 +12,8 @@ const workflow = readFileSync(
 );
 
 test("live catalog image proof retains byte pins for any still-static approved assets", () => {
-  assert.match(script, /bundle-bodywave\.jpg": "ba102cb7190b8b56aaddd9e3a2c457861513b00ccfe8943e5932abf7221f67ba"/);
-  assert.match(script, /bundle-loosewave\.jpg": "59fc1f81a8fd46c45e0f608625fb6de641d315868d5f2b5eb8bc520154cd0424"/);
+  assert.match(script, /bundle-bodywave\.jpg": "724cc5b252926d94059cb737ac949449196e86eafaabf03a845ae752adf96240"/);
+  assert.match(script, /bundle-loosewave\.jpg": "9e3961d9fa3d378d808083b1495ec08cf7528ef2164f0208b6a355aae9afe724"/);
   assert.match(script, /createHash\("sha256"\)/);
   assert.match(script, /STATIC_IMAGE_BY_HANDLE/);
   assert.match(script, /PINNED_ASSETS/);

@@ -45,9 +45,9 @@ test("JussPay-first commerce never silently falls back to frozen Shopify",()=>{
  assert.match(worker,/env\.JBH_COMMERCE_PROVIDER === "shopify"/);
  assert.match(worker,/jusspay_unavailable/);
  assert.match(worker,/shopify_checkout_disabled/);
- assert.match(catalogClient,/commerce\.mode === "jusspay_unavailable"/);
+ assert.match(catalogClient,/catalog\?\.mode === "jusspay_unavailable"/);
  assert.match(catalogClient,/throw new Error\("JussPay is preparing the approved catalog for checkout."\)/);
- assert.match(catalogClient,/if \(!commerceResponse\.ok\)/);
+ assert.match(catalogClient,/if \(!response\.ok\)/);
  assert.doesNotMatch(storefrontShop,/secure checkout powered by Shopify/);
 });
 

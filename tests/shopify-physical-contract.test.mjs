@@ -98,23 +98,24 @@ test("branded Shopify checkout URLs escape the Cloudflare storefront without cha
   assert.match(catalogClient, /checkout\.hostname = SHOPIFY_PUBLIC_CONTRACT\.shopDomain/);
 });
 
-test("customer-facing product surfaces read live Shopify commerce through the JBH presentation firewall", () => {
+test("customer-facing product surfaces read first-party commerce without a Shopify fallback", () => {
   for (const [name, source] of [
     ["shop", shop],
     ["product", product],
     ["home", home],
   ]) {
-    assert.match(source, /useShopifyCatalog/);
+    assert.match(source, /useCommerceCatalog/);
     assert.doesNotMatch(source, /\bPRODUCTS\b/, `${name} must not render the static sellable catalog`);
   }
 
-  assert.match(catalogClient, /fetch\("\/api\/shopify\/catalog"/);
+  assert.match(catalogClient, /fetch\("\/api\/commerce\/catalog"/);
+  assert.doesNotMatch(catalogClient, /fetch\("\/api\/shopify\/catalog"/);
   assert.match(catalogClient, /staleTime:\s*30_000/);
   assert.match(catalogClient, /JBH_PRESENTATION_BY_HANDLE/);
   assert.match(catalogClient, /applyJbhPresentation/);
   assert.match(catalogClient, /allowedOptions/);
   assert.match(catalogClient, /if \(!presentation\) return null/);
-  assert.match(catalogClient, /No approved JBH products are available right now/);
+  assert.match(catalogClient, /Approved Juss Beautiful Hair catalog is not available/);
   assert.match(catalogClient, /checkoutHosts:\s*\["jussbeautifulhair\.com",\s*"www\.jussbeautifulhair\.com",\s*"8qp1z2-az\.myshopify\.com"\]/);
   assert.doesNotMatch(
     catalogClient,

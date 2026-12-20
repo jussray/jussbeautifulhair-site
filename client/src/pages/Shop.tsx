@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { CATEGORIES } from "@/lib/catalog";
 import { excludeListedProducts } from "@/data/catalog";
 import { DISPLAY_ONLY_PRODUCTS } from "@/lib/displayCatalog";
-import { useShopifyCatalog } from "@/lib/shopifyCatalog";
+import { useCommerceCatalog } from "@/lib/shopifyCatalog";
 
 export default function Shop() {
   const [active, setActive] = useState("All");
-  const { data: products = [], isLoading, isError: isInitialError, isRefetchError, refetch } = useShopifyCatalog();
+  const { data: products = [], isLoading, isError: isInitialError, isRefetchError, refetch } = useCommerceCatalog();
   const isError = isInitialError || isRefetchError;
   const firstPartyCatalog = !isError && products.some((product) => product.shopifyProductId === "jbh:catalog");
 

@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/catalog";
 import { observeFunnel } from "@/lib/funnel";
-import { useShopifyCatalog } from "@/lib/shopifyCatalog";
+import { useCommerceCatalog } from "@/lib/shopifyCatalog";
 
 export default function Product() {
   const [, params] = useRoute("/product/:id");
@@ -18,7 +18,7 @@ export default function Product() {
     isError,
     isRefetchError,
     refetch,
-  } = useShopifyCatalog();
+  } = useCommerceCatalog();
   const catalogUnavailable = isError || isRefetchError;
   const product = params ? products.find((candidate) => candidate.id === params.id) : undefined;
   const { addItem } = useCart();

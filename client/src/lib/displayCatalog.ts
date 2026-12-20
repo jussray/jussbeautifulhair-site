@@ -1,10 +1,10 @@
-import { FEATURED_IDS, PRODUCTS } from "./catalog";
-import type { Product } from "./catalog";
+import { FEATURED_IDS, PRODUCTS } from "../data/catalog";
+import type { Product } from "../data/catalog";
 
 // Display-only projection of the static JBH catalog (shared/catalog.ts).
 //
-// This shape exists for exactly one situation: the live Shopify catalog
-// fetch failed, so the storefront would otherwise show no products at all.
+// This shape lets customers browse the public collection when offers are
+// missing or live inventory cannot be verified.
 // It is deliberately NOT a StoreProduct:
 // - no Shopify product or variant IDs exist here, so nothing in this shape
 //   can satisfy the cart's Shopify variant-ID guard or be handed to

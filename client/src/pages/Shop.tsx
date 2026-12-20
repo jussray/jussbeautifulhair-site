@@ -4,21 +4,24 @@ import { DisplayProductCard } from "@/components/DisplayProductCard";
 import { ProductCard } from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES } from "@/lib/catalog";
+import { excludeListedProducts } from "@/data/catalog";
 import { DISPLAY_ONLY_PRODUCTS } from "@/lib/displayCatalog";
 import { useShopifyCatalog } from "@/lib/shopifyCatalog";
 
 export default function Shop() {
   const [active, setActive] = useState("All");
-  const { data: products = [], isLoading, isError, refetch } = useShopifyCatalog();
-  const firstPartyCatalog = products.some((product) => product.shopifyProductId === "jbh:catalog");
+  const { data: products = [], isLoading, isError: isInitialError, isRefetchError, refetch } = useShopifyCatalog();
+  const isError = isInitialError || isRefetchError;
+  const firstPartyCatalog = !isError && products.some((product) => product.shopifyProductId === "jbh:catalog");
 
   const categories = useMemo(
     () =>
       CATEGORIES.filter(
         (category) =>
-          category === "All" || products.some((product) => product.category === category),
+          category === "All" || products.some((product) => product.category === category) ||
+          (firstPartyCatalog && DISPLAY_ONLY_PRODUCTS.some((product) => product.category === category)),
       ),
-    [products],
+    [products, firstPartyCatalog],
   );
 
   const filtered = useMemo(
@@ -50,6 +53,10 @@ export default function Shop() {
     [active],
   );
 
+  const unlistedProducts = useMemo(
+    () => firstPartyCatalog ? excludeListedProducts(fallbackFiltered, products) : [],
+    [firstPartyCatalog, fallbackFiltered, products],
+  );
   const visibleCategories = isError ? fallbackCategories : categories;
 
   return (
@@ -136,13 +143,26 @@ export default function Shop() {
         {!isLoading && !isError && (
           <>
             <p className="text-sm text-muted-foreground mb-6" data-testid="text-result-count">
-              {filtered.length} {filtered.length === 1 ? "product" : "products"}
+              {filtered.length} {filtered.length === 1 ? "product" : "products"}{firstPartyCatalog ? " approved for ordering" : ""}
             </p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
               {filtered.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
+            {unlistedProducts.length > 0 && (
+              <section className="mt-12" data-testid="shop-catalog-unlisted">
+                <h2 className="font-display text-2xl text-foreground">More from the collection</h2>
+                <p className="mt-2 mb-6 text-sm text-muted-foreground">
+                  Browse these catalog products while we verify their prices and fulfillment. They are not approved for online ordering; no availability is promised.
+                </p>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                  {unlistedProducts.map((product) => (
+                    <DisplayProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>

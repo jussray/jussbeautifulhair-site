@@ -214,10 +214,10 @@ export default function Home() {
         <div className="flex items-end justify-between mb-8">
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-gold mb-2">
-              {catalogUnavailable ? "The Collection" : "Verified for Checkout"}
+              {catalogUnavailable || featured.length === 0 ? "The Collection" : "Verified for Checkout"}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl text-foreground">
-              {catalogUnavailable ? "Browse the Collection" : "Featured Hair"}
+              {catalogUnavailable || featured.length === 0 ? "Browse the Collection" : "Featured Hair"}
             </h2>
           </div>
           <Link
@@ -273,11 +273,19 @@ export default function Home() {
             ))}
           </div>
         ) : (
-          <div
-            data-testid="home-catalog-verified-empty"
-            className="rounded-lg border border-card-border bg-card p-8 text-center text-muted-foreground"
-          >
-            No approved JussPay products are available for checkout right now.
+          <div>
+            <div
+              data-testid="home-catalog-verified-empty"
+              className="rounded-lg border border-card-border bg-card p-8 text-center text-muted-foreground"
+            >
+              No approved JussPay products are available for checkout right now.
+              Browse the collection below; no availability is promised.
+            </div>
+            <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-5" data-testid="home-catalog-empty-browse">
+              {DISPLAY_ONLY_FEATURED.map((product) => (
+                <DisplayProductCard key={product.id} product={product} />
+              ))}
+            </div>
           </div>
         )}
       </section>

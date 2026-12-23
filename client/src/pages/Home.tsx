@@ -144,6 +144,7 @@ export default function Home() {
           className="w-full h-auto block"
         />
         <div className="hidden md:block absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-primary/70 to-transparent pointer-events-none" />
+        <p className="hidden md:block absolute left-8 bottom-24 lg:left-16 lg:bottom-28 z-10 rounded bg-primary/80 px-3 py-1.5 text-sm font-medium text-white" data-testid="hero-ordering-paused">Online ordering is temporarily paused — browsing only.</p>
         <div className="hidden md:flex absolute left-8 bottom-8 lg:left-16 lg:bottom-12 gap-3 z-10">
           <Link href="/shop">
             <Button
@@ -151,7 +152,7 @@ export default function Home() {
               data-testid="button-shop-hero"
               className="bg-white text-primary hover:bg-white/90 font-semibold px-8 shadow-xl"
             >
-              Shop Now <ArrowRight className="ml-2 h-4 w-4" />
+              Browse the Collection <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>
           <Link href="/hair-match">
@@ -165,13 +166,14 @@ export default function Home() {
           </Link>
         </div>
         <div className="md:hidden px-6 py-6 bg-primary space-y-3">
+          <p className="text-center text-sm font-medium text-white" data-testid="hero-ordering-paused-mobile">Online ordering is temporarily paused — browsing only.</p>
           <Link href="/shop">
             <Button
               size="lg"
               data-testid="button-shop-hero-mobile"
               className="w-full bg-white text-primary hover:bg-white/90 font-semibold"
             >
-              Shop Now <ArrowRight className="ml-2 h-4 w-4" />
+              Browse the Collection <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>
           <Link href="/hair-match">

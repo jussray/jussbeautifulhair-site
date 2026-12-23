@@ -20,3 +20,13 @@ test('shows the values first without reintroducing non-live buying or removing H
   assert.match(source, /catalogUnavailable \? \[\] : products/);
   assert.match(source, /button-start-hair-match-home/);
 });
+
+// Recurrence guard (2026-12-22 lane1): hero must not promise buying while
+// ordering is paused. Buttons browse; the paused state is stated in the hero.
+test('hero states ordering paused and browses instead of shop-now', () => {
+  assert.doesNotMatch(source, /Shop Now <ArrowRight/);
+  assert.match(source, /Browse the Collection <ArrowRight/);
+  assert.match(source, /data-testid="hero-ordering-paused"/);
+  assert.match(source, /data-testid="hero-ordering-paused-mobile"/);
+  assert.match(source, /Online ordering is temporarily paused — browsing only\./);
+});

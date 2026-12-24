@@ -7,6 +7,7 @@ on:
     paths:
       - "control-room.manifest.json"
       - ".control-room/repository.manifest.json"
+      - ".control-room/commerce-seam.json"
       - ".control-room/council-residency.contract.json"
       - ".github/workflows/control-room-current-main-exact-head.yml"
       - ".github/workflows/quality-gate.yml"
@@ -27,6 +28,10 @@ on:
       - "scripts/verify-ai-skills.mjs"
       - "scripts/verify-mcp-config.mjs"
       - "scripts/verify-deployment-boundary.mjs"
+      - "scripts/verify-commerce-seam.mjs"
+      - "scripts/public-readme-boundary.mjs"
+      - "tests/public-readme-boundary.test.mjs"
+      - "tests/vendor-privacy-boundary.test.mjs"
       - "scripts/verify-control-room-manifest.mjs"
       - "scripts/verify-control-room-tests.mjs"
       - "scripts/verify-protected-intelligence-contract.mjs"

@@ -131,7 +131,12 @@
       "evidencePaths": [
         "README.md",
         "AGENTS.md",
+        ".control-room/commerce-seam.json",
+        "scripts/public-readme-boundary.mjs",
+        "scripts/verify-commerce-seam.mjs",
         "scripts/verify-deployment-boundary.mjs",
+        "tests/vendor-privacy-boundary.test.mjs",
+        "tests/public-readme-boundary.test.mjs",
         "worker/index.ts"
       ],
       "requiredSignals": [
@@ -139,16 +144,28 @@
       ],
       "usageAssertions": [
         {
-          "id": "readme-defines-minimal-public-worker",
-          "path": "README.md",
-          "marker": "the minimal Cloudflare public-commerce Worker surface",
-          "description": "The repository contract limits public backend authority while allowing the current bounded Shopify commerce endpoints."
+          "id": "public-copy-perimeter-verifier",
+          "path": "scripts/verify-commerce-seam.mjs",
+          "marker": "verifyPublicReadmeBoundary(readme, contract)",
+          "description": "The build validates a public-facing boundary statement and rejects internal operational details without substituting README prose for source enforcement."
         },
         {
-          "id": "readme-excludes-order-webhooks",
-          "path": "README.md",
-          "marker": "The order-mutation webhook and owner/admin APIs do not belong",
-          "description": "Order mutation and owner APIs remain private."
+          "id": "public-artifact-private-path-guard",
+          "path": "scripts/verify-deployment-boundary.mjs",
+          "marker": "Forbidden public-repository path exists:",
+          "description": "The deployment verifier rejects private control-layer paths in the actual build workspace."
+        },
+        {
+          "id": "public-worker-private-authority-guard",
+          "path": "scripts/verify-commerce-seam.mjs",
+          "marker": "public Worker must not gain the private Shopify webhook secret",
+          "description": "The commerce seam denies private webhook authority to the public Worker."
+        },
+        {
+          "id": "public-worker-private-endpoint-regression",
+          "path": "tests/vendor-privacy-boundary.test.mjs",
+          "marker": "public worker does not provide vendor or fulfillment endpoints",
+          "description": "The runtime source is regression-tested against private endpoint exposure."
         },
         {
           "id": "worker-api-default-deny",

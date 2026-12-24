@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { access, readFile, writeFile } from "node:fs/promises";
+import { verifyPublicReadmeBoundary } from "./public-readme-boundary.mjs";
 
 const MANIFEST_PATH = ".control-room/repository.manifest.json";
 const PROVIDER_GATES_PATH = ".control-room/provider-gates.json";
@@ -53,6 +54,12 @@ const rawProviderGates = await readFile(PROVIDER_GATES_PATH, "utf8");
 let manifest;
 let providerGates;
 const errors = [];
+
+try {
+  verifyPublicReadmeBoundary(await readFile("README.md", "utf8"), JSON.parse(await readFile(".control-room/commerce-seam.json", "utf8")));
+} catch (error) {
+  fail(errors, `public-private-source-boundary: ${error.message}`);
+}
 
 try {
   manifest = JSON.parse(rawManifest);

@@ -56,7 +56,7 @@ export function verifyPublicReadmeBoundary(readme, contract) {
     /\b(?:admin-local|vendor-docs|jbh-admin\.html|workers\.dev|wrangler\.(?:frontdoor\.)?toml)\b/,
     /\b(?:owner\/admin apis|order-mutation webhook|vendor sourcing master|gatekept factory)\b/,
     /(?:^|\n)\s*(?:\x60{3}|~~~)/,
-    /<!--|<\/?(?:details|script|style|div|span|pre)\b/,
+    /<!--|<\/?(?:details|script|style|div|span|pre)\b/i,
   ];
   if (operationalDetails.some((pattern) => pattern.test(text))) {
     throw new Error("Public README contains internal operational detail");

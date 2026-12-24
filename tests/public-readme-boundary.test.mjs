@@ -29,10 +29,11 @@ test("public copy rejects known internal identifier disclosure, including encode
   const privateIdentifiers = [
     contract.privateRepository,
     contract.privateRepository.split("/").at(-1).toUpperCase(),
-    contract.privateRepository.replace("/", "%2F"),
-    contract.privateRepository.replace("-", "&#45;"),
+    contract.privateRepository.replaceAll("/", "%2F"),
+    contract.privateRepository.replaceAll("-", "&#45;"),
     contract.privateOrderControl.serviceName,
     contract.privateOrderControl.paidWebhookPath,
+    contract.privateOrderControl.paidWebhookPath.replaceAll("/", "%2F"),
     contract.shopify.shopDomain,
     contract.activeCommerce.receiptReadinessPath,
     contract.activeCommerce.paidReceiptPath,
@@ -52,6 +53,9 @@ test("public copy rejects operational detail even when it preserves the boundary
     "DATABASE_URL",
     "wrangler.toml",
     "owner/admin APIs",
+    "<SCRIPT>hidden text</SCRIPT>",
+    "</sCrIpT>",
+    "<DeTaIlS>hidden text</DeTaIlS>",
     "~~~sh\nnpm run deploy\n~~~",
   ]) {
     assert.throws(() => verifyPublicReadmeBoundary(safe + detail, contract), /internal operational detail/);

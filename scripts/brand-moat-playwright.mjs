@@ -152,6 +152,16 @@ try {
   await assertNoHorizontalOverflow(page, "mobile homepage");
   await page.screenshot({ path: `${outputDir}/home-mobile.png`, fullPage: true });
 
+  // An approved fixture catalog can be partial: a selected unlisted category
+  // remains available for honest browsing without gaining checkout authority.
+  await page.goto(`${baseURL}/shop?category=wigs`, { waitUntil: "domcontentloaded" });
+  await page.getByTestId("text-result-count").waitFor({ state: "visible" });
+  assert((await page.getByTestId("text-result-count").innerText()).includes("0 product"), "Unlisted wigs must not be approved for ordering.");
+  assert(await page.getByTestId("filter-wigs").getAttribute("aria-pressed") === "true", "Deep link did not select Wigs.");
+  const unlistedWigs = page.getByTestId("shop-catalog-unlisted").locator('[data-testid^="card-display-"]');
+  assert(await unlistedWigs.count() === 4, "The four unlisted wigs are not offered for browsing.");
+  assert(await unlistedWigs.locator("a, button").count() === 0, "Unlisted category exposes a checkout path.");
+
   catalogMode = "failure";
   await page.goto(baseURL, { waitUntil: "domcontentloaded" });
   const unavailable = page.getByTestId("home-catalog-unavailable");
@@ -202,6 +212,46 @@ try {
     fullPage: true,
   });
 
+  const footer = page.locator("footer");
+  const expectedCategories = [
+    ["Bundles", "bundles", 6],
+    ["Wigs", "wigs", 4],
+    ["Closures & Frontals", "closures-frontals", 3],
+    ["Beauty Essentials", "beauty-essentials", 3],
+  ];
+  async function assertFallbackSelection(slug, expectedCount) {
+    await page.waitForURL((url) => url.pathname === "/shop" && url.searchParams.get("category") === slug);
+    const filter = page.getByTestId(`filter-${slug}`);
+    await filter.and(page.locator('[aria-pressed="true"]')).waitFor({state:"visible"});
+    await page.getByTestId("shop-catalog-fallback").waitFor({ state: "visible" });
+    assert(await filter.getAttribute("aria-pressed") === "true", `Wrong selected filter: ${slug}`);
+    await page.getByRole("heading", {name: expectedCategories.find(([, value]) => value === slug)[0], exact:true, level:1}).waitFor({state:"visible"});
+    const cards = page.getByTestId("shop-catalog-fallback").locator('[data-testid^="card-display-"]');
+    assert(await cards.count() === expectedCount, `Wrong display count for ${slug}`);
+    assert(await cards.locator("a, button").count() === 0, `Browsing-only category ${slug} exposes a purchase control`);
+  }
+  for (const [label, slug, count] of expectedCategories) {
+    await footer.getByRole("link", {name: label, exact: true}).click();
+    await assertFallbackSelection(slug, count);
+  }
+  // Native navigation history is part of the same URL-backed state.
+  await page.goBack();
+  await assertFallbackSelection("closures-frontals", 3);
+  await page.goForward();
+  await assertFallbackSelection("beauty-essentials", 3);
+  await page.getByTestId("filter-wigs").click();
+  await assertFallbackSelection("wigs", 4);
+  await page.reload({waitUntil: "domcontentloaded"});
+  await assertFallbackSelection("wigs", 4);
+  await footer.getByRole("link", { name: "All Products", exact: true }).click();
+  await page.waitForURL((url) => url.pathname === "/shop" && !url.searchParams.has("category"));
+  await page.getByTestId("filter-all").and(page.locator('[aria-pressed="true"]')).waitFor({state:"visible"});
+  assert(await page.getByTestId("filter-all").getAttribute("aria-pressed") === "true", "All Products did not reset the category.");
+  await page.goto(`${baseURL}/shop?category=invalid`, {waitUntil: "domcontentloaded"});
+  await page.getByTestId("shop-catalog-fallback").waitFor({state:"visible"});
+  assert(await page.getByTestId("filter-all").getAttribute("aria-pressed") === "true", "Unknown category did not safely fall back to All.");
+  assert(await page.getByTestId("shop-catalog-fallback").locator('[data-testid^="card-display-"]').count() === 16, "All must show the 16 browsing-only products.");
+
   assert(legacyCatalogRequests===0,"Brand proof unexpectedly contacted Shopify while JussPay was configured.");
   assert(consoleErrors.length === 0, `Browser console errors: ${consoleErrors.join(" | ")}`);
   await writeFile(
@@ -209,7 +259,7 @@ try {
     `${JSON.stringify({
       expectedHead,
       verifiedAt: new Date().toISOString(),
-      routes: ["/", "/#/about"],
+      routes: ["/", "/#/about", "/shop?category=wigs", "/shop"],
       viewports: ["1440x1000", "390x844"],
       assertions: [
         "four brand pillars visible",
@@ -219,6 +269,7 @@ try {
         "failed JussPay catalog state keeps a real retry action",
         "desktop and mobile have no horizontal overflow",
         "mobile CTA remains visible",
+        "footer category navigation, filter URL state, direct links, browser history, reload and unknown category fallback work without checkout controls",
         "browser console remains clean",
       ],
     }, null, 2)}\n`,

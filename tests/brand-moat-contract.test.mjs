@@ -47,3 +47,16 @@ test("brand moat is wired with four evidence-grounded pillars", async () => {
   assert.match(handoff, /Rollback:/);
   assert.match(handoff, /Next owner:/);
 });
+
+test("footer category links and shop filters use the shareable router category seam", async () => {
+  const [layout, shop] = await Promise.all([
+    read("client/src/components/Layout.tsx"),
+    read("client/src/pages/Shop.tsx"),
+  ]);
+  for (const category of ["Bundles", "Wigs", "Closures & Frontals", "Beauty Essentials"]) {
+    assert.ok(layout.includes('shopCategoryHref("' + category + '")'), 'footer must link to category: ' + category);
+  }
+  assert.match(shop, /categoryFromSearch\(useSearch\(\)\)/);
+  assert.match(shop, /navigate\(shopCategoryHref\(category\)\)/);
+  assert.match(shop, /aria-pressed=\{active === category\}/);
+});

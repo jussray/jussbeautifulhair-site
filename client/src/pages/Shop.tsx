@@ -1,15 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useLocation, useSearch } from "wouter";
 import { Layout } from "@/components/Layout";
 import { DisplayProductCard } from "@/components/DisplayProductCard";
 import { ProductCard } from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES } from "@/lib/catalog";
+import { categoryFromSearch, shopCategoryHref } from "@/lib/shopCategory";
 import { excludeListedProducts } from "@/data/catalog";
 import { DISPLAY_ONLY_PRODUCTS } from "@/lib/displayCatalog";
 import { useCommerceCatalog } from "@/lib/shopifyCatalog";
 
 export default function Shop() {
-  const [active, setActive] = useState("All");
+  const active = categoryFromSearch(useSearch());
+  const [, navigate] = useLocation();
   const { data: products = [], isLoading, isError: isInitialError, isRefetchError, refetch } = useCommerceCatalog();
   const isError = isInitialError || isRefetchError;
   const firstPartyCatalog = !isError && products.some((product) => product.shopifyProductId === "jbh:catalog");
@@ -57,7 +60,10 @@ export default function Shop() {
     () => firstPartyCatalog ? excludeListedProducts(fallbackFiltered, products) : [],
     [firstPartyCatalog, fallbackFiltered, products],
   );
-  const visibleCategories = isError ? fallbackCategories : categories;
+  const availableCategories = isError ? fallbackCategories : categories;
+  // Retain a valid deep-linked selection even when authoritative inventory is
+  // empty in that category; the result count stays honest and All remains available.
+  const visibleCategories = CATEGORIES.filter((category) => availableCategories.includes(category) || category === active);
 
   return (
     <Layout>
@@ -66,7 +72,7 @@ export default function Shop() {
           <p className="text-xs uppercase tracking-[0.3em] text-gold mb-3">
             Shop the Collection
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl">All Products</h1>
+          <h1 className="font-display text-4xl sm:text-5xl">{active === "All" ? "All Products" : active}</h1>
           <p className="mt-3 text-primary-foreground/80 max-w-xl mx-auto">
             {firstPartyCatalog ? "Shop approved Juss Beautiful Hair products with secure JussPay checkout." : "Explore Juss Beautiful Hair. Online ordering opens only for verified products."}
           </p>
@@ -78,7 +84,8 @@ export default function Shop() {
           {visibleCategories.map((category) => (
             <button
               key={category}
-              onClick={() => setActive(category)}
+              onClick={() => navigate(shopCategoryHref(category))}
+              aria-pressed={active === category}
               data-testid={`filter-${category.toLowerCase().replace(/[^a-z]+/g, "-")}`}
               className={`text-sm px-4 py-2 rounded-full border transition-colors ${
                 active === category

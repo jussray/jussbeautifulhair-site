@@ -4,6 +4,7 @@ import { ShoppingBag, Menu, X, Instagram, Mail } from "lucide-react";
 import { Logo } from "./Logo";
 import { useCart } from "@/lib/cart";
 import { BRAND } from "@/lib/catalog";
+import { shopCategoryHref } from "@/lib/shopCategory";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -115,10 +116,10 @@ function Footer() {
           <h4 className="font-display text-lg mb-4 text-gold">Shop</h4>
           <ul className="space-y-2 text-sm text-primary-foreground/80">
             <li><Link href="/shop" className="hover:text-gold">All Products</Link></li>
-            <li><Link href="/shop" className="hover:text-gold">Bundles</Link></li>
-            <li><Link href="/shop" className="hover:text-gold">Wigs</Link></li>
-            <li><Link href="/shop" className="hover:text-gold">Closures &amp; Frontals</Link></li>
-            <li><Link href="/shop" className="hover:text-gold">Beauty Essentials</Link></li>
+            <li><Link href={shopCategoryHref("Bundles")} className="hover:text-gold">Bundles</Link></li>
+            <li><Link href={shopCategoryHref("Wigs")} className="hover:text-gold">Wigs</Link></li>
+            <li><Link href={shopCategoryHref("Closures & Frontals")} className="hover:text-gold">Closures &amp; Frontals</Link></li>
+            <li><Link href={shopCategoryHref("Beauty Essentials")} className="hover:text-gold">Beauty Essentials</Link></li>
           </ul>
         </div>
         <div>

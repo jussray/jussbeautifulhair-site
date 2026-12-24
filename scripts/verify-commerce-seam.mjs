@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { verifyJussPayBinding } from "./jusspay-binding-contract.mjs";
+import { verifyPublicReadmeBoundary } from "./public-readme-boundary.mjs";
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const contract = JSON.parse(read(".control-room/commerce-seam.json"));
@@ -39,7 +40,8 @@ requireTruth(!/SHOPIFY_ADMIN|admin[_-]?token/i.test(worker), "public Worker must
 requireTruth(!worker.includes("SHOPIFY_WEBHOOK_SECRET"), "public Worker must not gain the private Shopify webhook secret");
 
 requireTruth(catalogClient.includes(contract.shopify.shopDomain), "browser checkout authority drifted from canonical Shopify shop");
-requireTruth(readme.includes(contract.privateRepository), "public README must name the canonical private repository");
+try { verifyPublicReadmeBoundary(readme, contract); }
+catch (error) { requireTruth(false, error.message); }
 
 console.log(`[commerce-seam] public contract verified: ${contract.contractId}`);
 

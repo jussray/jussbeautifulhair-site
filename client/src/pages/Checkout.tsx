@@ -9,11 +9,17 @@ import { observeFunnel } from "@/lib/funnel";
 import { assertApprovedShopifyCheckoutRedirect } from "@/lib/shopifyCatalog";
 import { assertApprovedCheckoutRedirect } from "@/lib/checkoutRedirect.mjs";
 import { recoverCheckoutAttempt, type CheckoutAttempt } from "@/lib/checkoutAttempt.mjs";
+import { createCheckoutConnectivity } from "@/lib/checkoutConnectivity.mjs";
+
+const OFFLINE_MESSAGE = "You are offline. Your cart stays in this tab. Reconnect to recheck availability; payment cannot begin offline.";
+const ONLINE_CHANGED = "Connection changed. Recheck checkout availability before trying again.";
 
 export default function Checkout() {
   const { items, subtotal } = useCart();
   const [, navigate] = useLocation();
   const [submitting, setSubmitting] = useState(false);
+  const [connectivity] = useState(() => createCheckoutConnectivity(navigator.onLine !== false));
+  const [connection, setConnection] = useState(() => connectivity.snapshot());
   const [error, setError] = useState<string | null>(null);
   const [checkoutMode, setCheckoutMode] = useState<"pending" | "shopify" | "sandbox" | "live">("pending");
   const [approvedCartKey, setApprovedCartKey] = useState<string | null>(null);
@@ -27,21 +33,50 @@ export default function Checkout() {
   const checkoutAttempt = useRef<CheckoutAttempt | null>(null);
   const submittingRef = useRef(false);
   // Approval belongs to the exact cart and retry check, not merely a mode.
-  const cartKey = JSON.stringify([checkoutRetry, items.map((item) =>
+  const cartKey = JSON.stringify([connection.epoch, checkoutRetry, items.map((item) =>
     [item.id, item.variantId, item.variant, item.price, item.qty])]);
-  const checkoutModeResolved = approvedCartKey === cartKey;
+  const checkoutModeResolved = approvedCartKey === cartKey && connection.online;
+  const currentConnection = () => connectivity.isCurrent(connection, navigator.onLine !== false);
   const totalQuantity = items.reduce((sum, item) => sum + item.qty, 0);
 
   useEffect(() => {
+    const onConnectivityChange = (event: Event) => {
+      const online = event.type === "online" && navigator.onLine !== false;
+      const next = connectivity.transition(online);
+      setConnection(next);
+      setApprovedCartKey(null);
+      setCheckoutMode("pending");
+      setStripeCommerceMode(null);
+      setLegacyShopifyBlocked(false);
+      setError(online ? null : OFFLINE_MESSAGE);
+    };
+    window.addEventListener("offline", onConnectivityChange);
+    window.addEventListener("online", onConnectivityChange);
+    // Account for connectivity changing between the initial render and subscription.
+    if (connectivity.snapshot().online !== (navigator.onLine !== false)) {
+      onConnectivityChange(new Event(navigator.onLine !== false ? "online" : "offline"));
+    }
+    return () => {
+      window.removeEventListener("offline", onConnectivityChange);
+      window.removeEventListener("online", onConnectivityChange);
+    };
+  }, [connectivity]);
+
+  useEffect(() => {
     let active = true;
+    const canApprove = () => active && currentConnection();
     const discoverCheckoutMode = async () => {
       setApprovedCartKey(null);
       setCheckoutMode("pending");
       setError(null);
       setStripeCommerceMode(null);
       setLegacyShopifyBlocked(false);
+      if (!currentConnection()) {
+        if (!connection.online || navigator.onLine === false) setError(OFFLINE_MESSAGE);
+        return;
+      }
       if (stripeCart) {
-        if (active) { setApprovedCartKey(null); setLegacyShopifyBlocked(false); }
+        if (canApprove()) { setApprovedCartKey(null); setLegacyShopifyBlocked(false); }
         try {
           const response = await fetch("/api/commerce/catalog", { cache: "no-store" });
           const result = (await response.json().catch(() => ({}))) as {
@@ -58,18 +93,19 @@ export default function Checkout() {
             throw new Error("Cart item approval is no longer current");
           }
           const paymentMode = result.mode === "live" ? "live" : "sandbox";
+          if (!canApprove()) return;
           const health = await fetch(`/api/jusspay/${paymentMode}/checkout`, { cache: "no-store" });
           const readiness = (await health.json().catch(() => ({}))) as { enabled?: boolean; mode?: string };
           if (!health.ok || readiness.enabled !== true || readiness.mode !== paymentMode) {
             throw new Error("JussPay order ledger is not ready for this payment mode");
           }
-          if (active) {
+          if (canApprove()) {
             setStripeCommerceMode(result.mode);
             setCheckoutMode(paymentMode);
             setApprovedCartKey(cartKey);
           }
         } catch {
-          if (active) {
+          if (canApprove()) {
             setStripeCommerceMode(null);
             setApprovedCartKey(null);
             setError("Online checkout is unavailable for these items right now. Retry the check or return to the collection.");
@@ -83,7 +119,7 @@ export default function Checkout() {
         const response = await fetch("/api/commerce/catalog", { cache: "no-store" });
         const state = (await response.json().catch(() => ({}))) as { mode?: string };
         if (!response.ok || state.mode !== "shopify") {
-          if (active) {
+          if (canApprove()) {
             setApprovedCartKey(null);
             setLegacyShopifyBlocked(true);
             setError("This cart contains legacy Shopify items. Return to the collection for approved JussPay products.");
@@ -91,16 +127,17 @@ export default function Checkout() {
           return;
         }
       } catch {
-        if (active) {
+        if (canApprove()) {
           setApprovedCartKey(null);
           setLegacyShopifyBlocked(true);
           setError("Checkout is temporarily unavailable. Your cart has not been charged.");
         }
         return;
       }
-      if (active) setLegacyShopifyBlocked(false);
+      if (canApprove()) setLegacyShopifyBlocked(false);
       const ready = async (path: string, mode: "live" | "sandbox") => {
         try {
+          if (!canApprove()) return false;
           const response = await fetch(path, { cache: "no-store" });
           if (!response.ok) return false;
           const state = await response.json();
@@ -111,19 +148,19 @@ export default function Checkout() {
       };
 
       if (await ready("/api/jusspay/live/checkout", "live")) {
-        if (active) { setCheckoutMode("live"); setApprovedCartKey(cartKey); }
+        if (canApprove()) { setCheckoutMode("live"); setApprovedCartKey(cartKey); }
         return;
       }
       if (await ready("/api/jusspay/sandbox/checkout", "sandbox")) {
-        if (active) { setCheckoutMode("sandbox"); setApprovedCartKey(cartKey); }
+        if (canApprove()) { setCheckoutMode("sandbox"); setApprovedCartKey(cartKey); }
         return;
       }
-      if (active) { setCheckoutMode("shopify"); setApprovedCartKey(cartKey); }
+      if (canApprove()) { setCheckoutMode("shopify"); setApprovedCartKey(cartKey); }
     };
 
     void discoverCheckoutMode();
     return () => { active = false; };
-  }, [stripeCart, cartKey]);
+  }, [stripeCart, cartKey, connection]);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -150,6 +187,7 @@ export default function Checkout() {
 
   const placeOrder = async () => {
     if (!checkoutModeResolved || checkoutMode === "pending" || submitting) return;
+    if (!currentConnection()) { setError(ONLINE_CHANGED); return; }
     if (mixedCart) {
       setError("This cart mixes Stripe and Shopify items. Remove the old items and try again.");
       return;
@@ -160,6 +198,7 @@ export default function Checkout() {
     setSubmitting(true);
     setError(null);
 
+    let checkoutStarted = false;
     try {
       // Reuse a JussPay request ID if the response was lost and the shopper retries.
       // Shopify is a separate lane and never reads or receives this identifier.
@@ -175,6 +214,8 @@ export default function Checkout() {
           : checkoutMode === "sandbox"
             ? "/api/jusspay/sandbox/checkout"
             : "/api/shopify/cart";
+      if (!currentConnection()) throw new Error(ONLINE_CHANGED);
+      checkoutStarted = true;
       const response = await fetch(checkoutPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -197,6 +238,7 @@ export default function Checkout() {
         throw new Error(data.error || "Checkout is temporarily unavailable. Please try again.");
       }
 
+      if (!currentConnection()) throw new Error("Connection changed during checkout. No payment is confirmed; reconnect and review before retrying.");
       const approvedCheckoutUrl = (jussPayMode || stripeCart) ? assertApprovedCheckoutRedirect(data.url!) : assertApprovedShopifyCheckoutRedirect(data.checkoutUrl!);
       observeFunnel({
         event: (jussPayMode || stripeCart) ? "checkout_start" : "shopify_handoff",
@@ -213,7 +255,9 @@ export default function Checkout() {
         valueCents: Math.round(subtotal * 100),
       });
       setError(
-        checkoutError instanceof Error
+        !currentConnection() && checkoutStarted
+          ? "Connection changed during checkout. No payment is confirmed; reconnect and review before retrying."
+          : checkoutError instanceof Error
           ? checkoutError.message
           : "Checkout failed. Please try again.",
       );
@@ -227,7 +271,7 @@ export default function Checkout() {
       <div className="mx-auto max-w-5xl px-6 py-12">
         <h1 className="font-display text-3xl sm:text-4xl text-foreground mb-2">Checkout</h1>
         <p className="text-muted-foreground mb-8">
-          {!checkoutModeResolved ? (error ? "Your items are saved. Checkout is currently unavailable." : "Checking current item availability and checkout status.") : stripeCart ? (stripeCommerceMode === "test" ? "Stripe test checkout: no real payment will be collected." : "Review your approved items, then continue to secure JussPay checkout. Stripe processes the payment.") : checkoutMode === "sandbox"
+          {!connection.online ? OFFLINE_MESSAGE : !checkoutModeResolved ? (error ? "Your items are saved. Checkout is currently unavailable." : "Checking current item availability and checkout status.") : stripeCart ? (stripeCommerceMode === "test" ? "Stripe test checkout: no real payment will be collected." : "Review your approved items, then continue to secure JussPay checkout. Stripe processes the payment.") : checkoutMode === "sandbox"
             ? "JBH test checkout uses test mode. No real payment will be collected."
             : checkoutMode === "live"
               ? "Review your items, then continue to secure Juss Beautiful Hair checkout."

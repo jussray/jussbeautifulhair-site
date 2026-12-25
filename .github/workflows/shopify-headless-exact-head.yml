@@ -308,6 +308,14 @@ jobs:
             sleep 2
           done
 
+      - name: Require approved Browser Run configuration
+        id: trusted_browser_config
+        env:
+          JBH_PROOF_BROWSER_MODE: cloudflare-cdp
+          CLOUDFLARE_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/jbh-trusted-browser-config.mjs
+
       - name: Prove exact live SHA and branded front door
         if: github.event_name == 'push'
         env:
@@ -316,16 +324,7 @@ jobs:
           JBH_PROOF_BROWSER_MODE: cloudflare-cdp
           CLOUDFLARE_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -n "${CLOUDFLARE_BROWSER_RUN_TOKEN}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID}" ]; then
-            echo "Using Cloudflare Browser Run for live Playwright proof."
-            node scripts/frontdoor-live-playwright.mjs
-          else
-            echo "Cloudflare Browser Run secrets are absent; using the same live Playwright proof with local Chromium."
-            JBH_PROOF_BROWSER_MODE=local node scripts/frontdoor-live-playwright.mjs
-          fi
+        run: node scripts/frontdoor-live-playwright.mjs
 
       - name: Prove exact deployed Shopify purchase path without payment
         if: github.event_name == 'push' && needs.verify.outputs.commerce_provider == 'shopify'
@@ -346,20 +345,13 @@ jobs:
         run: node scripts/catalog-images-live-playwright.mjs
 
       - name: Prove JussPay production provider without issuing payment
-        if: always() && steps.exact_worker_build.outcome == 'success' && needs.verify.outputs.commerce_provider == 'jusspay'
+        if: always() && steps.exact_worker_build.outcome == 'success' && steps.trusted_browser_config.outcome == 'success' && needs.verify.outputs.commerce_provider == 'jusspay'
         env:
           LIVE_STOREFRONT_URL: ${{ env.LIVE_STOREFRONT_URL }}
           JBH_PROOF_BROWSER_MODE: cloudflare-cdp
           CLOUDFLARE_BROWSER_RUN_TOKEN: ${{ secrets.CLOUDFLARE_BROWSER_RUN_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -n "${CLOUDFLARE_BROWSER_RUN_TOKEN}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID}" ]; then
-            node scripts/jusspay-production-proof.mjs
-          else
-            JBH_PROOF_BROWSER_MODE=local node scripts/jusspay-production-proof.mjs
-          fi
+        run: node scripts/jusspay-production-proof.mjs
 
       - name: Write canonical production receipt
         if: github.event_name == 'push' && success()
@@ -465,6 +457,7 @@ jobs:
             artifacts/shopify-production/
             artifacts/jusspay-production/
             artifacts/production-proof/
+            artifacts/browser-config-preflight/
             artifacts/catalog-images-live/
           if-no-files-found: error
           retention-days: 30

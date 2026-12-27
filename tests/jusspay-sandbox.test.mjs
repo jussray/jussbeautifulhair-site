@@ -227,3 +227,38 @@ for (const [status, expected] of [[200,200],[204,200],[400,400],[429,429],[500,5
     assert.deepEqual(await response.json(),status>=200&&status<300?{received:true}:status===400?{error:'webhook_rejected'}:status===429?{error:'webhook_rate_limited'}:{error:'webhook_unavailable'});
   });
 }
+
+test('entry boundary rejects unapproved checkout mode before any adapter call',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const {getStripeCommerceState}=await import('../worker/stripeCommerce.mjs');
+  const source=readFileSync(new URL('../worker/entry.ts',import.meta.url),'utf8');
+  const start=source.indexOf('if (pathname === "/api/jusspay/sandbox/checkout" || pathname === "/api/jusspay/live/checkout") {');
+  const end=source.indexOf('if (pathname === VERSION_PATH)',start);
+  assert.ok(start>=0&&end>start,'entry checkout route must remain testable');
+  const block=source.slice(start,end).trim();
+  const PRODUCTS=[{id:'demo',variants:[{option:'18',price:10}]}];
+  const entry=new Function('getStripeCommerceState','handleJussPaySandbox','PRODUCTS',
+    'return async(request,env)=>{const pathname=new URL(request.url).pathname;'+block+'}')(getStripeCommerceState,handleJussPaySandbox,PRODUCTS);
+  for(const [host,path,method,approved,expected,expectedCalls] of [
+    ['jussbeautifulhair.com','sandbox','GET',true,404,[]],
+    ['jussbeautifulhair.com','sandbox','POST',true,404,[]],
+    ['preview.example.test','sandbox','POST',true,200,['GET','POST']],
+    ['preview.example.test','sandbox','POST',false,404,[]],
+    ['preview.example.test','live','POST',true,404,[]]
+  ]){
+    const calls=[];
+    const env={JBH_STRIPE_COMMERCE_MODE:'test',JBH_JUSSPAY_SANDBOX_ENABLED:'true',
+      JBH_JUSSPAY_VARIANT_SKUS:JSON.stringify({'jbh:demo:0':'DEMO-01'}),
+      JBH_STRIPE_APPROVED_OFFERS:JSON.stringify(approved?[{id:'demo',variant:'18',priceCents:1000}]:[]),
+      JBH_JUSSPAY_STOREFRONT_KEY:'x'.repeat(32),
+      JBH_JUSSPAY:{fetch:async(_url,opts)=>{calls.push(opts.method);return opts.method==='GET'?
+        Response.json({ready:true,mode:'sandbox',chargesEnabled:true,unitAmounts:{'DEMO-01':1000}}):
+        Response.json({orderId:'jbho_demo',url:'https://checkout.stripe.com/c/pay/cs_test_demo'});}}};
+    const origin='https://'+host;
+    const req=new Request(origin+'/api/jusspay/'+path+'/checkout',{method,headers:{origin,'content-type':'application/json'},
+      ...(method==='POST'?{body:JSON.stringify({requestId:'123e4567-e89b-42d3-a456-426614174000',lines:[{merchandiseId:'jbh:demo:0',quantity:1}],shipping:'standard'})}:{})});
+    const res=await entry(req,env);
+    assert.equal(res.status,expected,host+' '+method+' '+path);
+    assert.deepEqual(calls,expectedCalls);
+  }
+});

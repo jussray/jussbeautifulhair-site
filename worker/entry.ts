@@ -442,9 +442,8 @@ export default {
 
     if (pathname === "/api/jusspay/sandbox/checkout" || pathname === "/api/jusspay/live/checkout") {
       const commerce = getStripeCommerceState(env, PRODUCTS, request.url);
-      // Direct POSTs cannot bypass the live catalog and exact approved offers.
-      if (pathname === "/api/jusspay/live/checkout" &&
-          commerce?.mode !== "live") {
+      // Both checkout modes require the matching catalog and exact approved offers.
+      if (commerce?.mode !== (pathname === "/api/jusspay/live/checkout" ? "live" : "test")) {
         return Response.json({ error: "not_found" }, {
           status: 404, headers: { "Cache-Control": "no-store" },
         });

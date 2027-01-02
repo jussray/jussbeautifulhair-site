@@ -49,3 +49,12 @@ These aliases are available in this repository's control-room contract and must 
 - `/makeover`: audit the existing product experience and upgrade it using the repository's current assets, routes, design language, and components. Do not start over or create a duplicate system.
 
 All three aliases remain subordinate to the local tiers and founder kill-switch authority above. They are documented contracts until executable handlers are installed and tested.
+
+
+## Shared orchestration aliases
+
+- `/superthink`: frame the goal, discover repository evidence, model the system, red-team assumptions, decide one reversible action, prove it, and report.
+- `/superspeed`: route to the smallest valid task, reuse existing assets, slice narrowly, patch, check, recheck, and hand off with evidence.
+- `/makeover`: audit and upgrade the existing product experience using current assets, routes, design language, and components. Do not start over or create a duplicate system.
+
+These aliases route into this OS's native framework and remain subordinate to its tiers and founder kill-switch authority. They are documented contracts until executable handlers are installed and tested.

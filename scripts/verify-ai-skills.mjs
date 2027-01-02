@@ -7,6 +7,9 @@ const requiredFiles = [
   'AGENTS_FOUNDER_INTELLIGENCE.md',
   '.agents/skills/sales/SKILL.md',
   '.agents/skills/devil/SKILL.md',
+  '.agents/skills/superthink/SKILL.md',
+  '.agents/skills/superspeed/SKILL.md',
+  '.agents/skills/makeover/SKILL.md',
   'artifacts/redteam/SALES_DEVIL_ATTACK.md',
   'artifacts/lindymode/SALES_DURABILITY.md',
   'artifacts/l99/SALES_AUTHORITY_MODEL.md',
@@ -41,7 +44,7 @@ for (const token of ['/sales', '/devil', '5w1h', 'redteam', 'lindymode', 'l99', 
   if (!all.includes(token)) failures.push(`missing contract token: ${token}`);
 }
 const founderLower = founder.toLowerCase();
-for (const command of ['/goalfix', '/ultrathink', '/truthmode', '/confess', '/redteam', '/lindymode', '/ooda', '/visualize']) {
+for (const command of ['/goalfix', '/ultrathink', '/truthmode', '/confess', '/redteam', '/lindymode', '/ooda', '/visualize', '/superthink', '/superspeed', '/makeover']) {
   if (!founderLower.includes(command)) failures.push(`Founder Intelligence missing portable command: ${command}`);
 }
 const challengeStack = [

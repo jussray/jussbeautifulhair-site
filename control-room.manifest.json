@@ -21,7 +21,10 @@
       "scripts/verify-control-room-manifest.mjs",
       "package.json",
       "wrangler.toml",
-      "wrangler.frontdoor.toml"
+      "wrangler.frontdoor.toml",
+      ".agents/skills/superthink/SKILL.md",
+      ".agents/skills/superspeed/SKILL.md",
+      ".agents/skills/makeover/SKILL.md"
     ],
     "privateContentAllowed": false
   },
@@ -37,7 +40,11 @@
         "command": "npm run check",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "tsconfig.json", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "tsconfig.json",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "lint",
@@ -46,7 +53,11 @@
         "command": "npm run lint",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "scripts/lint-storefront.mjs", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "scripts/lint-storefront.mjs",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "unit-tests",
@@ -55,7 +66,11 @@
         "command": "npm test",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "tests", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "tests",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "cookie-contract",
@@ -64,7 +79,12 @@
         "command": "npm run verify:cookies",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "scripts/verify-cookie-contract.mjs", ".security/cookies.json", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "scripts/verify-cookie-contract.mjs",
+          ".security/cookies.json",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "ai-skill-contract",
@@ -73,7 +93,11 @@
         "command": "npm run verify:ai-skills",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "scripts/verify-ai-skills.mjs", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "scripts/verify-ai-skills.mjs",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "mcp-contract",
@@ -82,7 +106,11 @@
         "command": "npm run verify:mcp",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "scripts/verify-mcp-config.mjs", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "scripts/verify-mcp-config.mjs",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "deployment-boundary-source",
@@ -91,7 +119,12 @@
         "command": "npm run security:deploy-boundary",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "scripts/verify-deployment-boundary.mjs", "wrangler.toml", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "scripts/verify-deployment-boundary.mjs",
+          "wrangler.toml",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "production-build",
@@ -100,7 +133,11 @@
         "command": "npm run build",
         "required": true,
         "status": "active",
-        "evidencePaths": ["package.json", "vite.config.ts", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "package.json",
+          "vite.config.ts",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "deployment-boundary-built",
@@ -109,7 +146,12 @@
         "command": "npm run security:deploy-boundary",
         "required": true,
         "status": "active",
-        "evidencePaths": ["scripts/verify-deployment-boundary.mjs", "vite.config.ts", "wrangler.toml", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "scripts/verify-deployment-boundary.mjs",
+          "vite.config.ts",
+          "wrangler.toml",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "control-room-packet",
@@ -118,7 +160,13 @@
         "command": "node scripts/verify-control-room-manifest.mjs",
         "required": true,
         "status": "active",
-        "evidencePaths": ["control-room.manifest.json", ".control-room/repository.manifest.json", ".control-room/provider-gates.json", "scripts/verify-control-room-manifest.mjs", ".github/workflows/control-room-current-main-exact-head.yml"]
+        "evidencePaths": [
+          "control-room.manifest.json",
+          ".control-room/repository.manifest.json",
+          ".control-room/provider-gates.json",
+          "scripts/verify-control-room-manifest.mjs",
+          ".github/workflows/control-room-current-main-exact-head.yml"
+        ]
       },
       {
         "id": "hair-match-playwright",
@@ -127,12 +175,18 @@
         "command": "external-exact-head-proof",
         "required": true,
         "status": "active",
-        "evidencePaths": ["client/src/pages/HairMatch.tsx", "client/src/lib/shopifyStorefront.ts", "tests/shopify-headless-contract.test.mjs", "scripts/shopify-headless-playwright.mjs", ".github/workflows/shopify-headless-exact-head.yml"]
+        "evidencePaths": [
+          "client/src/pages/HairMatch.tsx",
+          "client/src/lib/shopifyStorefront.ts",
+          "tests/shopify-headless-contract.test.mjs",
+          "scripts/shopify-headless-playwright.mjs",
+          ".github/workflows/shopify-headless-exact-head.yml"
+        ]
       }
     ]
   },
   "evidence": {
-    "status": "historical-source-contract",
+    "status": "at-risk",
     "commit": "fbaf7550e6597a25070e72f6dc1f023f0de8346f",
     "observedAt": "2026-08-04",
     "currentHeadReacquireRequired": true,

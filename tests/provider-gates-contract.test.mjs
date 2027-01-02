@@ -16,7 +16,7 @@ test("Control Room exports Shopify-first commerce truth without promoting stale 
   assert.match(sourceOfTruth, /Shopify Storefront Cart plus Shopify-hosted checkout/);
   assert.doesNotMatch(sourceOfTruth, /Stripe redirect behavior/);
   assert.equal(localManifest.authority?.providerGates, ".control-room/provider-gates.json");
-  assert.equal(localManifest.evidence?.status, "historical-source-contract");
+  assert.equal(localManifest.evidence?.status, "at-risk");
   assert.equal(localManifest.evidence?.currentHeadReacquireRequired, true);
   assert.ok(localManifest.controlRoom?.surfaces?.includes(".github/workflows/frontdoor-activate.yml"));
   assert.ok(localManifest.controlRoom?.surfaces?.includes("wrangler.frontdoor.toml"));

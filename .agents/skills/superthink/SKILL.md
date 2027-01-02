@@ -1,3 +1,12 @@
+---
+name: superthink
+description: Juss Beautiful Hair commerce strategy OS.
+version: 1.0.0
+owner: Juss
+scope: jussray/jussbeautifulhair-site
+authority: non-authorizing
+---
+
 # SUPERTHINK — Juss Beautiful Hair Commerce Strategy OS
 
 **Command:** `/superthink [commerce or customer goal]`

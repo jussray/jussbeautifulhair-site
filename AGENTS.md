@@ -136,3 +136,19 @@ never parked as a report. Never merge over a blocked mandatory gate or a
 red exact head. A credential- or founder-gated red gets a full diagnosis
 plus the one unblocking action named — never silence, never a faked fix.
 Full charter: `.github/agents/reds-implant.agent.md`.
+
+
+## Founder OS command overlays — public storefront edition
+
+The public storefront now has three distinct, non-authorizing workflow OS overlays. They use the existing Founder Intelligence Constitution, `jbh-storefront-operator`, Sales, Devil, Repair Authority, and control-room evidence contracts. They do not replace the canonical founder loop or disclose private profile details.
+
+- `/superthink`: strategy and red-team analysis for truthful hair-product discovery, catalog fit, customer value, brand differentiation and commerce readiness.
+- `/superspeed`: exact-head repair and evidence collection across the current storefront, Shopify catalog seam, Cloudflare boundary, tests and Playwright.
+- `/makeover`: premium storefront UX modernization using approved brand assets, existing routes and accessible responsive patterns.
+
+Read the matching public-safe skill stub before invoking a command:
+- `.agents/skills/superthink/SKILL.md`
+- `.agents/skills/superspeed/SKILL.md`
+- `.agents/skills/makeover/SKILL.md`
+
+Detailed project-specific prompts and private operating methods remain in the founder-controlled private profile source. Do not copy private vendor, sourcing, customer, order, credential, pricing-strategy or internal control details into this public repository.

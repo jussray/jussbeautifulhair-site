@@ -1,3 +1,12 @@
+---
+name: makeover
+description: Juss Beautiful Hair storefront experience OS.
+version: 1.0.0
+owner: Juss
+scope: jussray/jussbeautifulhair-site
+authority: non-authorizing
+---
+
 # MAKEOVER — Juss Beautiful Hair Storefront Experience OS
 
 **Command:** `/makeover [screen or journey]`
@@ -26,4 +35,4 @@ Improve the canonical customer storefront without moving private operations into
 "Modernize [screen] using existing brand assets and storefront architecture. Preserve the current identity and product truth. Never fabricate stock, product details, payment success, testimonials or fulfillment. Use Playwright to prove the changed customer journey."
 
 ## Authority and killswitch
-Founder STOP, Brand, Catalog, Customer Data, Payment, Fulfillment, External Egress and Promotion switches fail closed. No agent may move money. No publishing or deployment without exact founder approval.
+Founder STOP, Brand, Catalog, Customer Data, Payment, Fulfillment, External Egress and Promotion switches fail closed. No agent may request, collect, charge, refund, transfer or spend anyone's money. No publishing or deployment without exact founder approval.

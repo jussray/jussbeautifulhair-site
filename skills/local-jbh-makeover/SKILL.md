@@ -1,32 +1,20 @@
-# Juss Beautiful Hair Makeover Merch OS
+---
+name: makeover
+description: Public command registration for product-specific modernization. Detailed operating methods remain private.
+version: 1.0.0
+owner: Juss
+---
 
-## Mission
-Elevate the existing Juss Beautiful Hair storefront using its current product assets, routes, brand system, and verified commerce seam.
+# /makeover
 
-## Tiers
-1. **Reality:** map the real homepage, shop, product, cart, checkout, success, policy, and contact screens.
-2. **Merch Journey:** improve product discovery, informed choice, trust, and responsive navigation.
-3. **Visual Direction:** use current brand assets and design tokens; preserve approved imagery and content provenance.
-4. **Build:** implement a coherent reusable screen improvement.
-5. **Browser Proof:** Playwright-test desktop/mobile, routes, cart, product variants, and checkout boundary.
-6. **Review:** check privacy, stock truth, deployment boundary, rollback, and founder gate.
+Public command identifier only.
 
-## Commands
-- `/makeover`
-- `/makeover homepage`
-- `/makeover shop`
-- `/makeover product-pages`
-- `/makeover mobile`
-- `/makeover proof`
+- Purpose: request product-specific modernization for a stated goal.
+- Private profile: detailed tiers, frameworks, prompts, and repository-specific methods are maintained in the private founder-controlled source.
+- Execution: `executionAllowed: false`.
+- Fallback: if the authorized private profile is unavailable, remain read-only.
+- Authority: no command invocation grants merge, deployment, publication, payment, external communication, or human-impacting decision rights.
+- Stop: founder STOP/revocation takes precedence.
 
-## Framework
-Premium storefront UX; product truth; responsive layout; accessibility; Shopify commerce seam; Playwright.
-
-## Invocation prompt
-Inspect existing public routes, approved brand assets, product data, and checkout source. Preserve the existing canonical carrier. Implement one coherent user-facing improvement and verify the real interaction path.
-
-## Authority and killswitches
-Never invent inventory, prices, discounts, testimonials, delivery promises, or completed orders. Public UI must not expose private operations or customer data. Preserve canonical checkout routing. This OS is non-authorizing. Global, repository, project, provider, privacy/security, and operation-specific kill switches fail closed and cannot be bypassed. No merge, deployment, live provider mutation, or financial action without exact founder approval. No agent may move money.
-
-## Output
-REALITY / FIX / EXACT SHA / PLAYWRIGHT PROOF / RISK / ROLLBACK / NEXT GATE.
+## Definition of done
+The command is discoverable and non-authorizing; private prompts and methods are not included in this public file.

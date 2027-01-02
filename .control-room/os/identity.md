@@ -39,3 +39,13 @@ All write, merge, deployment, publishing, DNS, destructive, live-data, and finan
 - Run the narrowest relevant tests; use Playwright for user-facing journeys.
 - Never treat skipped, queued, cancelled, stale or mocked-only checks as passes.
 - Stop when the smallest useful result is verified or a precise blocker is identified.
+
+
+## Shared orchestration aliases
+
+These aliases are available in this repository's control-room contract and must route into this OS's native framework rather than a generic workflow:
+- `/superthink`: frame the goal, discover repository evidence, model the system, red-team assumptions, decide one reversible action, prove it, and report.
+- `/superspeed`: route to the smallest valid task, reuse existing assets, slice narrowly, patch, check, recheck, and hand off with evidence.
+- `/makeover`: audit the existing product experience and upgrade it using the repository's current assets, routes, design language, and components. Do not start over or create a duplicate system.
+
+All three aliases remain subordinate to the local tiers and founder kill-switch authority above. They are documented contracts until executable handlers are installed and tested.

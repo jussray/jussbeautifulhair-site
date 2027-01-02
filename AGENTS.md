@@ -136,3 +136,12 @@ never parked as a report. Never merge over a blocked mandatory gate or a
 red exact head. A credential- or founder-gated red gets a full diagnosis
 plus the one unblocking action named — never silence, never a faked fix.
 Full charter: `.github/agents/reds-implant.agent.md`.
+
+
+## Juss Beautiful Hair Superthink and Superspeed OS
+
+- `/superthink` — Brand Story → Catalog Truth → Commerce Trust → Presentation Decision. Build a defensible merch-store narrative from existing product assets and source-of-truth catalog data; challenge unsupported stock, price, payment, fulfillment, and customer-outcome claims.
+- `/superspeed` — Asset Inventory → Merch Layout → Browser Proof → Release Gate. Reuse existing catalog, product imagery, shop/cart/checkout components, and existing Playwright suites; verify the exact browser journey before claiming completion.
+- FCR remains the authority source. Global, repository, commerce-provider, privacy/security, and operation-specific kill switches fail closed.
+- No agent may set live prices, activate checkout, charge/refund, change payouts, publish, send outreach, expose customer data, or alter production routing. Founder approval is required for consequential commerce actions.
+- The archived `jussray/Juss-beautiful-hair-` repository remains a legacy snapshot. This active public storefront is the presentation candidate; do not create a competing store or misrepresent checkout/payment/fulfillment proof.

@@ -47,6 +47,9 @@ A failed pass narrows, changes, or stops the work. These modes coordinate one fo
 The shared portable command names below are reasoning/planning modes only. They never grant tool, provider, checkout, payment, publication, deployment, production, customer-data, credential, or founder authority, and they never weaken this repository's stricter commerce, privacy, brand, evidence, rollback, or approval rules.
 
 - `/goalfix` — identify the exact evidence-backed fix, preserve the full correctness boundary, keep it reversible, and verify before integration.
+- `/superthink` — Product Truth → Merch Strategy → Commerce Redteam → Decision.
+- `/superspeed` — Quickscan → Store Sprint → Parallel QA → Proof.
+- `/makeover` — Reality → Merch Journey → Visual Direction → Build → Browser Proof → Review.
 - `/ultrathink` — widen the reasoning pass, inspect coupled constraints, and synthesize the strongest evidence-backed path before acting.
 - `/truthmode` — separate verified fact, inference, unknowns, and blockers; never upgrade assumption into repository or production truth.
 - `/confess` — surface uncertainty, shortcuts, contradictions, missing proof, or uncomfortable failure modes before declaring completion.

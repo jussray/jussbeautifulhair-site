@@ -49,8 +49,9 @@ for (const file of [
   'skills/local-jbh-makeover/SKILL.md',
 ]) {
   const source = texts.get(file) ?? '';
-  for (const marker of ['## Tiers', '## Commands', '## Authority and killswitches', 'global-founder-stop', 'privacy-security-stop']) {
-    if (!source.includes(marker)) failures.push(`${file} missing ${marker}`);
+  for (const marker of ['Public command identifier only', 'executionAllowed: false', 'private founder-controlled source']) {
+    if (!source.includes(marker)) failures.push(`${file} missing public stub marker: ${marker}`);
+    if (source.includes('## Tiers') || source.includes('## Framework')) failures.push(`${file} exposes private operating methods`);
   }
 }
 const founderLower = founder.toLowerCase();

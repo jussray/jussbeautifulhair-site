@@ -76,10 +76,4 @@ Return:
 Never promote a prototype, demo, archive, duplicate, local check, or provider registration into a production claim without exact runtime evidence.
 
 
-## Superthink, Superspeed, and Makeover
-
-- `/superthink` is the merch and commerce decision mode: Product Truth → Merch Strategy → Commerce Redteam → Decision.
-- `/superspeed` is the bounded storefront execution mode: Quickscan → Store Sprint → Parallel QA → Proof.
-- `/makeover` is the product-specific modernization mode: Reality → Merch Journey → Visual Direction → Build → Browser Proof → Review.
-
-Preserve the public/private boundary with jbh-private, canonical Shopify checkout, product/variant truth, and the deployment boundary. These modes cannot activate payment, alter customer data, or authorize production changes.
+Public founder OS commands: `/superthink`, `/superspeed`, and `/makeover`. Detailed project-specific methods remain in the private founder-controlled source; no command grants checkout, payment, publication, or deployment authority.

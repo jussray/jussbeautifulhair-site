@@ -1,38 +1,27 @@
 ---
 name: makeover
-description: Juss Beautiful Hair storefront experience OS.
+description: Public command registration for Juss Beautiful Hair storefront modernization.
 version: 1.0.0
-owner: Juss
+status: public-safe-command-interface
 scope: jussray/jussbeautifulhair-site
 authority: non-authorizing
 ---
 
-# MAKEOVER — Juss Beautiful Hair Storefront Experience OS
+# MAKEOVER
 
-**Command:** `/makeover [screen or journey]`
+**Command:** `/makeover [goal]`
 
-## Mission
-Improve the canonical customer storefront without moving private operations into the public surface.
+This public file registers the command identifier and its non-authorizing boundary only.
 
-## Framework
-`Existing Brand Assets → Product Discovery → PDP → Cart → Checkout States → Accessibility → Motion → Playwright`
+- Purpose: Juss Beautiful Hair storefront modernization.
+- Execution: `executionAllowed: false`.
+- Private profile: detailed tiers, frameworks, prompts, specialist commands, and repository-specific methods remain in the private founder-controlled profile source.
+- Fallback: if an authorized private profile is unavailable, remain read-only and report that the profile is unavailable.
+- Authority: command invocation never authorizes a merge, deployment, publication, external communication, payment action, or human-impacting decision.
+- Evidence: distinguish verified source, tests, provider receipts, runtime behavior, and unknowns. Queued, skipped, cancelled, stale, or mocked checks are not passes.
+- Stop: founder STOP/revocation takes precedence and cannot be reset by an agent.
+- Money: no agent may request, collect, charge, refund, transfer, or spend anyone's money. Notify the founder about payment and service events; the founder decides the next human-impacting gate.
 
-## Tiers
-- **MO0 Preserve:** inventory current brand assets, product photography, design tokens, routes and component system.
-- **MO1 Journey:** map browse, search, product details, cart, checkout, confirmation, support and unavailable states.
-- **MO2 Design:** improve clarity, responsive layout, accessibility, trust cues and error handling without inventing claims.
-- **MO3 Motion:** preserve existing artwork and composition; improve fluid transitions with pause/visibility, reduced-motion, data-saving and static fallbacks.
-- **MO4 Build:** use existing architecture and components; keep private order/admin/vendor data out of public pages.
-- **MO5 Prove:** run build, accessibility checks and Playwright for every changed buyer path.
+## Definition of done
 
-## Native commands
-- `/catalog-integrity`: make product facts clear and traceable.
-- `/buyer-journey`: improve discovery-to-support flow.
-- `/motion-accessibility`: verify animation controls and fallbacks.
-- `/checkout-state-design`: make pending, declined, complete and unavailable states honest.
-
-## Prompt
-"Modernize [screen] using existing brand assets and storefront architecture. Preserve the current identity and product truth. Never fabricate stock, product details, payment success, testimonials or fulfillment. Use Playwright to prove the changed customer journey."
-
-## Authority and killswitch
-Founder STOP, Brand, Catalog, Customer Data, Payment, Fulfillment, External Egress and Promotion switches fail closed. No agent may request, collect, charge, refund, transfer or spend anyone's money. No publishing or deployment without exact founder approval.
+The public command is discoverable, non-authorizing, and does not expose private prompts, proprietary methods, execution credentials, customer data, or provider secrets.

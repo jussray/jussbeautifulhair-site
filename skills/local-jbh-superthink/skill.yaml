@@ -1,0 +1,16 @@
+name: local_jbh_superthink
+title: Juss Beautiful Hair Superthink Merch OS
+description: 'Make evidence-backed merchandising and storefront decisions while keeping public shopping truth separate from private operations and live payment state.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: strategic
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop

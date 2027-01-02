@@ -54,6 +54,9 @@ The shared portable command names below are reasoning/planning modes only. They 
 - `/lindymode` — prefer durable, legible, maintainable choices that reduce long-term operational and governance drift.
 - `/ooda` — observe current evidence, orient to repository-local constraints, decide the narrow next action, act, then re-observe before continuing.
 - `/visualize` — create or refine an editable visual plan from verified state; visual output is not checkout, catalog, payment, Worker, domain, deployment, or runtime proof.
+- `/superthink` — use the storefront strategy OS to challenge product truth, brand differentiation, customer value and commerce readiness.
+- `/superspeed` — use the exact-head execution OS to diagnose, repair and verify within existing authority.
+- `/makeover` — use the existing-asset UX OS to improve the public storefront without inventing catalog, price, stock, or checkout truth.
 
 These aliases supplement the existing founder loop, repository operator skill, `/sales`, `/devil`, Figma skill, exact-head checks, Playwright requirements, and explicit founder gates. When a local rule is stricter, the local rule wins.
 

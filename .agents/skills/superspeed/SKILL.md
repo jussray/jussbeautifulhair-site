@@ -35,4 +35,4 @@ Trace catalog, cart, checkout, payment, order persistence and fulfillment as sep
 "Reproduce [failure] on the exact current head. Find the causal defect, patch only the required path, rerun the exact failing sequence and applicable tests/Playwright. Never use fake providers, synthetic production proof, production credentials or a real charge as a test."
 
 ## Authority and killswitch
-No agent may request, collect, charge, refund, transfer or spend anyone's money. Payment, Refund, Purchase, Customer Data, Fulfillment, External Egress and Promotion switches are fail-closed. Exact founder approval is required for live commerce, provider mutation, deployment, publication or customer communication.
+Founder STOP/revocation always wins. No agent may request, collect, charge, refund, transfer or spend anyone's money. Payment, Refund, Purchase, Customer Data, Fulfillment, External Egress and Promotion switches are fail-closed. Exact founder approval is required for live commerce, provider mutation, deployment, publication or customer communication.

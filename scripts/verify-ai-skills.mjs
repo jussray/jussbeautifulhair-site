@@ -7,6 +7,9 @@ const requiredFiles = [
   'AGENTS_FOUNDER_INTELLIGENCE.md',
   '.agents/skills/sales/SKILL.md',
   '.agents/skills/devil/SKILL.md',
+  'skills/local-jbh-superthink/SKILL.md',
+  'skills/local-jbh-superspeed/SKILL.md',
+  'skills/local-jbh-makeover/SKILL.md',
   'artifacts/redteam/SALES_DEVIL_ATTACK.md',
   'artifacts/lindymode/SALES_DURABILITY.md',
   'artifacts/l99/SALES_AUTHORITY_MODEL.md',
@@ -37,11 +40,21 @@ const all = [...texts.values()].join('\n').toLowerCase();
 for (const ref of ['.agents/skills/sales/SKILL.md', '.agents/skills/devil/SKILL.md']) {
   if (!agents.includes(ref)) failures.push(`AGENTS.md does not activate ${ref}`);
 }
-for (const token of ['/sales', '/devil', '5w1h', 'redteam', 'lindymode', 'l99', 'ooda', 'ultrathink', 'bill gates', 'proof', 'rollback', 'approval']) {
+for (const token of ['/sales', '/devil', '/superthink', '/superspeed', '/makeover', '5w1h', 'redteam', 'lindymode', 'l99', 'ooda', 'ultrathink', 'bill gates', 'proof', 'rollback', 'approval']) {
   if (!all.includes(token)) failures.push(`missing contract token: ${token}`);
 }
+for (const file of [
+  'skills/local-jbh-superthink/SKILL.md',
+  'skills/local-jbh-superspeed/SKILL.md',
+  'skills/local-jbh-makeover/SKILL.md',
+]) {
+  const source = texts.get(file) ?? '';
+  for (const marker of ['## Tiers', '## Commands', '## Authority and killswitches', 'global-founder-stop', 'privacy-security-stop']) {
+    if (!source.includes(marker)) failures.push(`${file} missing ${marker}`);
+  }
+}
 const founderLower = founder.toLowerCase();
-for (const command of ['/goalfix', '/ultrathink', '/truthmode', '/confess', '/redteam', '/lindymode', '/ooda', '/visualize']) {
+for (const command of ['/goalfix', '/ultrathink', '/superthink', '/superspeed', '/makeover', '/truthmode', '/confess', '/redteam', '/lindymode', '/ooda', '/visualize']) {
   if (!founderLower.includes(command)) failures.push(`Founder Intelligence missing portable command: ${command}`);
 }
 const challengeStack = [

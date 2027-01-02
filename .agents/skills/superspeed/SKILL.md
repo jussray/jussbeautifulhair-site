@@ -1,3 +1,12 @@
+---
+name: superspeed
+description: Exact-head Juss Beautiful Hair commerce proof OS.
+version: 1.0.0
+owner: Juss
+scope: jussray/jussbeautifulhair-site
+authority: non-authorizing
+---
+
 # SUPERSPEED — Juss Beautiful Hair Commerce Proof OS
 
 **Command:** `/superspeed [failure or goal]`
@@ -26,4 +35,4 @@ Trace catalog, cart, checkout, payment, order persistence and fulfillment as sep
 "Reproduce [failure] on the exact current head. Find the causal defect, patch only the required path, rerun the exact failing sequence and applicable tests/Playwright. Never use fake providers, synthetic production proof, production credentials or a real charge as a test."
 
 ## Authority and killswitch
-No agent may move money. Payment, Refund, Purchase, Customer Data, Fulfillment, External Egress and Promotion switches are fail-closed. Exact founder approval is required for live commerce, provider mutation, deployment, publication or customer communication.
+No agent may request, collect, charge, refund, transfer or spend anyone's money. Payment, Refund, Purchase, Customer Data, Fulfillment, External Egress and Promotion switches are fail-closed. Exact founder approval is required for live commerce, provider mutation, deployment, publication or customer communication.

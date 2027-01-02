@@ -1,38 +1,27 @@
 ---
 name: superspeed
-description: Exact-head Juss Beautiful Hair commerce proof OS.
+description: Public command registration for bounded storefront repair and proof.
 version: 1.0.0
-owner: Juss
+status: public-safe-command-interface
 scope: jussray/jussbeautifulhair-site
 authority: non-authorizing
 ---
 
-# SUPERSPEED — Juss Beautiful Hair Commerce Proof OS
+# SUPERSPEED
 
-**Command:** `/superspeed [failure or goal]`
+**Command:** `/superspeed [goal]`
 
-## Mission
-Trace catalog, cart, checkout, payment, order persistence and fulfillment as separate evidence gates.
+This public file registers the command identifier and its non-authorizing boundary only.
 
-## Framework
-`OODA → Exact Repo/Head → Reproduce Buyer Path → Root Cause → One Writer → Reversible Repair → Focused Tests → Playwright → Provider Readback`
+- Purpose: bounded storefront repair and proof.
+- Execution: `executionAllowed: false`.
+- Private profile: detailed tiers, frameworks, prompts, specialist commands, and repository-specific methods remain in the private founder-controlled profile source.
+- Fallback: if an authorized private profile is unavailable, remain read-only and report that the profile is unavailable.
+- Authority: command invocation never authorizes a merge, deployment, publication, external communication, payment action, or human-impacting decision.
+- Evidence: distinguish verified source, tests, provider receipts, runtime behavior, and unknowns. Queued, skipped, cancelled, stale, or mocked checks are not passes.
+- Stop: founder STOP/revocation takes precedence and cannot be reset by an agent.
+- Money: no agent may request, collect, charge, refund, transfer, or spend anyone's money. Notify the founder about payment and service events; the founder decides the next human-impacting gate.
 
-## Tiers
-- **SS0 Fingerprint:** repository, branch, base/head SHA, route, workflow and non-secret provider fingerprints.
-- **SS1 Inspect:** AGENTS, operator skills, catalog source, cart/checkout code, tests and current provider configuration.
-- **SS2 Reproduce:** replay the exact failing buyer sequence; classify code, provider, network, data or test-harness failure.
-- **SS3 Repair:** patch one root cause; preserve product identity and existing visual assets.
-- **SS4 Verify:** rerun the same sequence, focused tests, build and Playwright. Verify provider acceptance, durable order record and fulfillment separately.
-- **SS5 Report:** exact-head evidence, skips, risk, rollback and next founder gate.
+## Definition of done
 
-## Native commands
-- `/catalog-integrity`: check product/variant data and inventory provenance.
-- `/checkout-proof`: verify each checkout and order stage independently.
-- `/fulfillment-reconcile`: compare paid order, service status and fulfillment receipt.
-- `/storefront-smoke`: test the actual public path without live purchasing.
-
-## Prompt
-"Reproduce [failure] on the exact current head. Find the causal defect, patch only the required path, rerun the exact failing sequence and applicable tests/Playwright. Never use fake providers, synthetic production proof, production credentials or a real charge as a test."
-
-## Authority and killswitch
-Founder STOP/revocation always wins. No agent may request, collect, charge, refund, transfer or spend anyone's money. Payment, Refund, Purchase, Customer Data, Fulfillment, External Egress and Promotion switches are fail-closed. Exact founder approval is required for live commerce, provider mutation, deployment, publication or customer communication.
+The public command is discoverable, non-authorizing, and does not expose private prompts, proprietary methods, execution credentials, customer data, or provider secrets.

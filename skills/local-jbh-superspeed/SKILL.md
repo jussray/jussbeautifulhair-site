@@ -1,29 +1,20 @@
-# Juss Beautiful Hair Superspeed Storefront OS
+---
+name: superspeed
+description: Public command registration for bounded execution planning and proof review. Detailed operating methods remain private.
+version: 1.0.0
+owner: Juss
+---
 
-## Mission
-Accelerate focused storefront improvements while preserving canonical Shopify checkout and release boundaries.
+# /superspeed
 
-## Tiers
-1. **Quickscan:** inspect route, component, product/variant source, branch, and exact failure.
-2. **Store Sprint:** patch one focused UI or source issue without creating a second deployment authority.
-3. **Parallel QA:** run independent accessibility, mobile, catalog, and commerce-seam checks.
-4. **Proof:** run quality, deploy-boundary, and Playwright checks against the exact head.
+Public command identifier only.
 
-## Commands
-- `/superspeed`
-- `/superspeed quickscan`
-- `/superspeed storefront`
-- `/superspeed mobile`
-- `/superspeed proof`
+- Purpose: request bounded execution planning and proof review for a stated goal.
+- Private profile: detailed tiers, frameworks, prompts, and repository-specific methods are maintained in the private founder-controlled source.
+- Execution: `executionAllowed: false`.
+- Fallback: if the authorized private profile is unavailable, remain read-only.
+- Authority: no command invocation grants merge, deployment, publication, payment, external communication, or human-impacting decision rights.
+- Stop: founder STOP/revocation takes precedence.
 
-## Framework
-Exact-fix doctrine; React/Vite; Shopify catalog; Playwright; commerce-seam checks; deployment boundary.
-
-## Invocation prompt
-Inspect the actual storefront route and source, select one reversible defect, reuse existing components, and prove the changed journey on the exact head.
-
-## Authority and killswitches
-Do not add preview paths, new payment providers, or a second deployment authority. No live checkout, payment, customer-data, or production changes without exact approval. This OS is non-authorizing. Global, repository, project, provider, privacy/security, and operation-specific kill switches fail closed and cannot be bypassed. No agent may move money.
-
-## Output
-REALITY / FIX / EXACT SHA / PROOF / RISK / ROLLBACK / NEXT GATE.
+## Definition of done
+The command is discoverable and non-authorizing; private prompts and methods are not included in this public file.

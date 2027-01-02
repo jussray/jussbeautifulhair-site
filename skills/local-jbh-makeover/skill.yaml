@@ -1,0 +1,16 @@
+name: local_jbh_makeover
+title: Juss Beautiful Hair Makeover Merch OS
+description: "Elevate the existing Juss Beautiful Hair storefront using its current product assets, routes, brand system, and verified commerce seam."
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: product-modernization
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop

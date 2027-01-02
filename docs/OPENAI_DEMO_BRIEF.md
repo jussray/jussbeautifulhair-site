@@ -21,7 +21,7 @@ A customer-facing hair storefront built around an existing shared catalog, produ
 The repository README explicitly says browsing and live commerce are separate and that a complete successful-payment, order-processing and fulfillment journey has not been established as one verified path. Do not claim live inventory, payment success, order persistence, delivery guarantees, customer outcomes, or production readiness without fresh exact-head and runtime evidence.
 
 ## Presentation plan
-Use existing assets and screens first. Build one polished, founder-reviewable demo route only after checking the current UI architecture and existing Playwright suites. Keep the archived `jussray/Juss-beautiful-hair-` repo unchanged as a legacy snapshot; this active storefront is the current presentation candidate.
+Use existing assets and screens first. Build one polished, founder-reviewable demo route only after checking the current UI architecture and existing Playwright suites. This is the Juss Beautiful Hair hair-storefront demo only. The archived `jussray/Juss-beautiful-hair-` repository is reserved for the separate Juss & Co merch store; do not substitute this active hair storefront for that merch project.
 
 ## Founder gates
 No live price changes, checkout activation, payment execution, refunds, payout changes, customer-data exports, external publishing, or production deployment without the required exact founder approval.

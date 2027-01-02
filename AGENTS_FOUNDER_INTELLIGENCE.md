@@ -92,3 +92,11 @@ For JBH, preserve public/private separation, checkout, payment, brand, catalog, 
 ## Existing-task continuity and portable export
 
 When the owner explicitly asks to add to tasks or update automations, append or refine the applicable existing scheduled task in place. Preserve its identity, schedule, enabled state, original purpose and unrelated instructions. Never create, close, pause, delete or replace tasks to make room. Report absent scheduler access or a missing suitable task. Export only the applicable sanitized workflow into the authorized project's existing instruction carrier; never export scheduler IDs, private prompts, customer/vendor records or credentials. Use non-sensitive deterministic fingerprints and existing 5W1H receipts; distinguish scheduler readback, exact-head repository/CI evidence and actual runtime adoption. No blind retry of uncertain delivery; issue closure requires verified acceptance and never closes a scheduled task. Preserve storefront catalog, checkout, payment, fulfillment, privacy and exact release authority. An instruction export does not activate checkout, authorize charges or grant deployment or publishing permission.
+
+
+## Superthink, Superspeed, and Makeover workflows
+
+- **Superthink:** Brand → Hair Catalog → Commerce Trust → Presentation Decision. Compare evidence-backed brand and shopping paths; challenge unsupported product, price, payment, and fulfillment claims.
+- **Superspeed:** Asset Inventory → Catalog Layout → Browser Proof → Release Gate. Reuse current catalog, product images, and shop/cart/checkout components; verify the exact browser journey without activating live commerce.
+- **Makeover:** Brand → Hair Catalog → Product Education → Shopping Journey → Commerce Trust. Improve the existing hair store, not the separate Juss & Co merch store.
+- These modes are bounded preparation only. No agent may move anyone's money. Human-impacting decisions remain with the relevant human. FCR retains consequential authority and all local killswitches fail closed.

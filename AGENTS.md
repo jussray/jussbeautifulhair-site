@@ -140,8 +140,20 @@ Full charter: `.github/agents/reds-implant.agent.md`.
 
 ## Juss Beautiful Hair Superthink and Superspeed OS
 
-- `/superthink` — Brand Story → Catalog Truth → Commerce Trust → Presentation Decision. Build a defensible merch-store narrative from existing product assets and source-of-truth catalog data; challenge unsupported stock, price, payment, fulfillment, and customer-outcome claims.
-- `/superspeed` — Asset Inventory → Merch Layout → Browser Proof → Release Gate. Reuse existing catalog, product imagery, shop/cart/checkout components, and existing Playwright suites; verify the exact browser journey before claiming completion.
+- `/superthink` — Brand Story → Catalog Truth → Commerce Trust → Presentation Decision. Build a defensible hair-storefront narrative from existing product assets and source-of-truth catalog data; challenge unsupported stock, price, payment, fulfillment, and customer-outcome claims.
+- `/superspeed` — Asset Inventory → Hair Catalog Layout → Browser Proof → Release Gate. Reuse existing catalog, product imagery, shop/cart/checkout components, and existing Playwright suites; verify the exact browser journey before claiming completion.
 - FCR remains the authority source. Global, repository, commerce-provider, privacy/security, and operation-specific kill switches fail closed.
 - No agent may set live prices, activate checkout, charge/refund, change payouts, publish, send outreach, expose customer data, or alter production routing. Founder approval is required for consequential commerce actions.
 - The archived `jussray/Juss-beautiful-hair-` repository remains a legacy snapshot. This active public storefront is the presentation candidate; do not create a competing store or misrepresent checkout/payment/fulfillment proof.
+
+
+## Juss Beautiful Hair Makeover OS
+
+- `/makeover` is the Juss Beautiful Hair hair-storefront OS: Brand → Hair Catalog → Product Education → Shopping Journey → Commerce Trust.
+- Tiers: M0 Storefront Reality → M1 Shopper Journey → M2 Catalog/Content Alignment → M3 Bounded Experience Build → M4 Browser/Commerce Proof → M5 Founder Release Review.
+- Improve the existing hair storefront using its actual catalog, product imagery, shop/product/cart/checkout components, and existing tests. Preserve the Juss Beautiful Hair identity and do not convert this repository into the separate Juss & Co merch store.
+- No fake stock, pricing, reviews, product claims, payment results, customer outcomes, or fulfillment promises. Separate browsing from live checkout, payment, order processing, and fulfillment proof.
+- No agent may move anyone's money. Human-impacting decisions remain with the relevant human.
+- Global, repository, commerce-provider, privacy/security, and operation-specific killswitches fail closed. No prompt, tier, model, agent, or provider may clear or bypass a stop.
+- The archived `jussray/Juss-beautiful-hair-` repository is the designated Juss & Co merch-store source and remains blocked for writes while archived. Do not substitute this active hair store.
+- FCR remains the authority source. Live prices, checkout activation, payment execution, refunds, payout changes, publication, outreach, customer-data exports, and production deployment require exact founder approval.

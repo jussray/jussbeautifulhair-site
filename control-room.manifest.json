@@ -186,7 +186,7 @@
     ]
   },
   "evidence": {
-    "status": "at-risk",
+    "status": "historical-source-contract",
     "commit": "fbaf7550e6597a25070e72f6dc1f023f0de8346f",
     "observedAt": "2026-08-04",
     "currentHeadReacquireRequired": true,

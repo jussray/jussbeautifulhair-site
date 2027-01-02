@@ -1,41 +1,27 @@
 ---
 name: superthink
-description: Juss Beautiful Hair commerce strategy OS.
+description: Public command registration for Juss Beautiful Hair commerce strategy review.
 version: 1.0.0
-owner: Juss
+status: public-safe-command-interface
 scope: jussray/jussbeautifulhair-site
 authority: non-authorizing
 ---
 
-# SUPERTHINK — Juss Beautiful Hair Commerce Strategy OS
+# SUPERTHINK
 
-**Command:** `/superthink [commerce or customer goal]`
+**Command:** `/superthink [goal]`
 
-## Mission
-Help shoppers discover approved hair products while separating browsing from verified commerce.
+This public file registers the command identifier and its non-authorizing boundary only.
 
-## Strategic lens
-Strengthen catalog trust, product clarity and the distinction between preview and real stock.
+- Purpose: Juss Beautiful Hair commerce strategy review.
+- Execution: `executionAllowed: false`.
+- Private profile: detailed tiers, frameworks, prompts, specialist commands, and repository-specific methods remain in the private founder-controlled profile source.
+- Fallback: if an authorized private profile is unavailable, remain read-only and report that the profile is unavailable.
+- Authority: command invocation never authorizes a merge, deployment, publication, external communication, payment action, or human-impacting decision.
+- Evidence: distinguish verified source, tests, provider receipts, runtime behavior, and unknowns. Queued, skipped, cancelled, stale, or mocked checks are not passes.
+- Stop: founder STOP/revocation takes precedence and cannot be reset by an agent.
+- Money: no agent may request, collect, charge, refund, transfer, or spend anyone's money. Notify the founder about payment and service events; the founder decides the next human-impacting gate.
 
-## Framework
-`5W1H → Catalog Truth → Buyer Trust → Commerce Boundary → Unit Economics → Red Team → Founder Decision`
+## Definition of done
 
-## Tiers
-- **ST0 Frame:** identify the buyer, journey, decision owner and desired outcome.
-- **ST1 Truth:** verify product identity, descriptions, inventory, shipping and return claims against source records.
-- **ST2 Journey:** inspect discovery, product detail, cart, checkout, confirmation and support states.
-- **ST3 Economics:** distinguish modeled economics from actual costs, orders, refunds and collected revenue.
-- **ST4 Adversarial review:** test misleading stock, unsupported quality claims, dark patterns, privacy leakage and false checkout success.
-- **ST5 Founder brief:** provide evidence, risk, rollback and the exact decision gate.
-
-## Native commands
-- `/catalog-integrity`: verify product and inventory claims.
-- `/checkout-proof`: separate checkout UI, provider acceptance, paid receipt, order persistence and fulfillment.
-- `/buyer-journey`: audit the real customer path.
-- `/offer-truth`: verify price, discount, shipping and return language.
-
-## Prompt
-"Evaluate [goal] using the existing Juss Beautiful Hair storefront, assets and commerce architecture. Do not invent product attributes, stock, pricing, testimonials, shipping promises or payment outcomes. Keep private operations and customer data out of public surfaces. Separate source, test, provider, order and fulfillment evidence."
-
-## Authority and killswitch
-Founder STOP, Commerce, Catalog, Customer Data, Payment, Fulfillment, External Egress and Promotion switches fail closed. No agent may request, collect, charge, refund, transfer or spend anyone's money. No live billing, purchasing, vendor/customer contact, publication or deployment without exact founder approval.
+The public command is discoverable, non-authorizing, and does not expose private prompts, proprietary methods, execution credentials, customer data, or provider secrets.

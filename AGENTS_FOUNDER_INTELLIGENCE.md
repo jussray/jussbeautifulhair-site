@@ -47,9 +47,6 @@ A failed pass narrows, changes, or stops the work. These modes coordinate one fo
 The shared portable command names below are reasoning/planning modes only. They never grant tool, provider, checkout, payment, publication, deployment, production, customer-data, credential, or founder authority, and they never weaken this repository's stricter commerce, privacy, brand, evidence, rollback, or approval rules.
 
 - `/goalfix` — identify the exact evidence-backed fix, preserve the full correctness boundary, keep it reversible, and verify before integration.
-- `/superthink` — Product Truth → Merch Strategy → Commerce Redteam → Decision.
-- `/superspeed` — Quickscan → Store Sprint → Parallel QA → Proof.
-- `/makeover` — Reality → Merch Journey → Visual Direction → Build → Browser Proof → Review.
 - `/ultrathink` — widen the reasoning pass, inspect coupled constraints, and synthesize the strongest evidence-backed path before acting.
 - `/truthmode` — separate verified fact, inference, unknowns, and blockers; never upgrade assumption into repository or production truth.
 - `/confess` — surface uncertainty, shortcuts, contradictions, missing proof, or uncomfortable failure modes before declaring completion.
@@ -95,3 +92,12 @@ For JBH, preserve public/private separation, checkout, payment, brand, catalog, 
 ## Existing-task continuity and portable export
 
 When the owner explicitly asks to add to tasks or update automations, append or refine the applicable existing scheduled task in place. Preserve its identity, schedule, enabled state, original purpose and unrelated instructions. Never create, close, pause, delete or replace tasks to make room. Report absent scheduler access or a missing suitable task. Export only the applicable sanitized workflow into the authorized project's existing instruction carrier; never export scheduler IDs, private prompts, customer/vendor records or credentials. Use non-sensitive deterministic fingerprints and existing 5W1H receipts; distinguish scheduler readback, exact-head repository/CI evidence and actual runtime adoption. No blind retry of uncertain delivery; issue closure requires verified acceptance and never closes a scheduled task. Preserve storefront catalog, checkout, payment, fulfillment, privacy and exact release authority. An instruction export does not activate checkout, authorize charges or grant deployment or publishing permission.
+
+
+## Public founder OS command identifiers
+
+- `/superthink`: request a strategic review.
+- `/superspeed`: request bounded execution planning and proof review.
+- `/makeover`: request a product-experience review.
+
+These are public command identifiers only. Detailed tiers, frameworks, prompts, and repository-specific methods remain in the private founder-controlled profile source. If that profile is unavailable, remain read-only. Commands grant no payment, checkout, publication, deployment, customer-data, or human-impacting authority. Founder STOP/revocation takes precedence.
